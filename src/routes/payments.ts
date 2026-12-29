@@ -13,7 +13,7 @@ function amountToMinor(value: unknown): bigint | null {
   const raw = typeof value === "number" && Number.isFinite(value) ? value.toFixed(2) : String(value ?? "");
   const match = /^(\d{1,16})(?:\.(\d{1,2}))?$/.exec(raw);
   if (!match) return null;
-  return BigInt(match[1]) * 100n + BigInt((match[2] || "").padEnd(2,"0") || "0");
+  return BigInt(match[1] ?? "0") * 100n + BigInt((match[2] ?? "").padEnd(2,"0") || "0");
 }
 const safeEqual = (a: string, b: string) => {
   const x = Buffer.from(a); const y = Buffer.from(b);
