@@ -1,3 +1,4 @@
+// ONE MARKET Prisma schema. Keep enum and generator blocks multiline for Prisma parser compatibility.
 generator client {
   provider = "prisma-client-js"
 }
