@@ -20,7 +20,8 @@
     "check:tax": "node scripts/check-tax-guardrails.mjs",
     "check:runtime-config": "node scripts/check-runtime-config.mjs",
     "check:pilot": "node scripts/check-pilot-workflow.mjs",
-    "check:session-store": "node scripts/check-session-store.mjs"
+    "check:session-store": "node scripts/check-session-store.mjs",
+    "smoke:live": "node scripts/smoke-live.mjs"
   },
   "dependencies": {
     "@prisma/client": "^6.19.0",
