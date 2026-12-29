@@ -1,4 +1,5 @@
-const base = (process.env.LIVE_BASE_URL || "https://one-market-kenya-demo-20261229.onrender.com").replace(/\\/$/, "");
+const rawBase = process.env.LIVE_BASE_URL || "https://one-market-kenya-demo-20261229.onrender.com";
+const base = rawBase.endsWith("/") ? rawBase.slice(0, -1) : rawBase;
 async function request(path, options = {}) {
   const response = await fetch(base + path, { ...options, signal: AbortSignal.timeout(30000) });
   if (!response.ok) throw new Error(`${path} returned HTTP ${response.status}`);
