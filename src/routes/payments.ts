@@ -153,12 +153,13 @@ router.post("/orders", requireAuth, async (req, res, next) => {
 router.post("/checkout", requireAuth, async (req, res, next) => {
   try {
     if (!configured()) return res.status(503).json({ error: "payment_provider_not_configured" });
-    const input = z.object({ orderId: z.string().min(1).max(100) }).strict().parse(req.body);
+    const input = z.object({ orderId: z.string().min(1).max(100), phone: z.string().min(9).max(20).optional() }).strict().parse(req.body);
     const user = await prisma.user.findUnique({ where: { id: req.session.userId! }, select: { email: true, displayName: true } });
     const order = await prisma.order.findFirst({ where: { id: input.orderId, buyerId: req.session.userId!, status: "PENDING_PAYMENT", provider: null, countryCode: "KE", currency: "KES" }, include: { items: true } });
     if (!order || !user) return res.status(404).json({ error: "payable_order_not_found" });
     if (process.env.PAYMENT_PROVIDER === "daraja") {
       if (!darajaIsConfigured()) return res.status(503).json({ error: "daraja_not_configured" });
+      if (!input.phone) return res.status(400).json({ error: "mpesa_phone_required" });
       const existing = await prisma.paymentAttempt.findFirst({ where: { orderId: order.id, provider: "daraja", status: { in: ["INITIATED", "PENDING"] } }, orderBy: { createdAt: "desc" } });
       if (existing) {
         if (existing.providerCheckoutId) return res.status(200).json({ provider: "daraja", status: "pending", orderId: order.id, reused: true, message: "Check your phone for the M-Pesa prompt." });
@@ -169,7 +170,7 @@ router.post("/checkout", requireAuth, async (req, res, next) => {
       try {
         const callbackToken = process.env.DARAJA_CALLBACK_TOKEN!;
         const callbackUrl = `${process.env.APP_ORIGIN}/api/payments/webhooks/daraja?token=${encodeURIComponent(callbackToken)}`;
-        const pushed = await initiateDarajaStkPush({ orderId: order.id, amountMinor: order.subtotalMinor, phone: String(req.body?.phone || ""), callbackUrl });
+        const pushed = await initiateDarajaStkPush({ orderId: order.id, amountMinor: order.subtotalMinor, phone: String(input.phone || ""), callbackUrl });
         await prisma.paymentAttempt.update({ where: { id: attempt.id }, data: { providerCheckoutId: pushed.checkoutRequestId, status: "PENDING" } });
         return res.status(201).json({ provider: "daraja", status: "pending", orderId: order.id, message: pushed.customerMessage || "Check your phone and enter your M-Pesa PIN to approve the payment." });
       } catch (error) {
