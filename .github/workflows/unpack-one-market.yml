@@ -49,12 +49,10 @@ jobs:
           DATABASE_URL: postgresql://onemarket:ci-password@localhost:5432/onemarket?schema=public
           DIRECT_URL: postgresql://onemarket:ci-password@localhost:5432/onemarket?schema=public
         run: |
-          if [ ! -s prisma/migrations/20261221000000_initial_schema/migration.sql ]; then
-            mkdir -p prisma/migrations/20261221000000_initial_schema
-            npx prisma migrate diff --from-empty --to-schema-datamodel prisma/schema.prisma --script > prisma/migrations/20261221000000_initial_schema/migration.sql
-            test -s prisma/migrations/20261221000000_initial_schema/migration.sql
-          fi
-          for migration in 20261222170000_bulk_procurement_quotes 20261222183000_producer_services 20261222200000_supply_reservations 20261222210000_user_phone 20261222233000_marketplace_search 20261228150000_trust_payout_sla 20261230100000_daraja_checkout_id 20261230120000_order_messaging 20261230130000_operational_partners; do
+          mkdir -p prisma/migrations/20261221000000_initial_schema
+          npx prisma migrate diff --from-empty --to-schema-datamodel prisma/schema.prisma --script > prisma/migrations/20261221000000_initial_schema/migration.sql
+          test -s prisma/migrations/20261221000000_initial_schema/migration.sql
+          for migration in 20261222170000_bulk_procurement_quotes 20261222183000_producer_services 20261222200000_supply_reservations 20261222210000_user_phone 20261222233000_marketplace_search 20261228150000_trust_payout_sla 20261229190000_postgres_sessions 20261230100000_daraja_checkout_id 20261230120000_order_messaging 20261230130000_operational_partners; do
             if [ -f "prisma/migrations/$migration/migration.sql" ]; then
               mkdir -p "prisma/legacy-migrations/$migration"
               cp "prisma/migrations/$migration/migration.sql" "prisma/legacy-migrations/$migration/migration.sql"
@@ -62,10 +60,12 @@ jobs:
             fi
           done
           cat > prisma/legacy-migrations/README.md <<'EOF'
-          These pre-launch incremental migration files are retained for audit history only.
-          The Neon database was verified empty before first deployment, so the active migration
-          chain is squashed into prisma/migrations/20261221000000_initial_schema.
-          Do not move these files back into prisma/migrations for the fresh ONE MARKET database.
+          These incremental migration files are retained for audit history only.
+          The active initial schema migration is regenerated from the current Prisma schema during CI,
+          so a fresh database receives every current table, relation, index and enum.
+          The existing Neon database was updated additively and verified separately. Do not run
+          prisma migrate deploy against an existing database until its migration history and
+          baseline checksum have been reconciled.
           EOF
           npm audit --json > /tmp/one-market-npm-audit.json || true
           node - <<'NODE'
