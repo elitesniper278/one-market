@@ -16,14 +16,14 @@ Configure these as private Render environment variables (never commit or paste s
 - DARAJA_CALLBACK_TOKEN (long random secret)
 - DARAJA_ALLOWED_IPS (the current Safaricom callback IP allowlist, comma-separated, verified against the official portal documentation)
 
-The callback URL must be public HTTPS. The callback route also checks the secret path token and configured source IP allowlist. If the deployment proxy does not preserve the actual Safaricom source IP, callbacks must remain disabled until a trusted edge allowlist is configured.
+The callback URL must be public HTTPS. The callback route also checks the unguessable callback token supplied as a query parameter and configured source IP allowlist. If the deployment proxy does not preserve the actual Safaricom source IP, callbacks must remain disabled until a trusted edge allowlist is configured.
 
 ## Test sequence
 1. Use Daraja's logged-in simulator and sandbox test phone numbers only.
 2. Verify OAuth token acquisition and STK push initiation.
 3. Verify accepted, cancelled, timed-out, insufficient-funds and malformed callback cases.
-4. Verify duplicate callbacks are idempotent; wrong amount, unknown CheckoutRequestID and untrusted source IP are rejected.
-5. Reconcile provider transaction records before any order can be considered paid.
+4. Verify duplicate callbacks are idempotent; wrong amount and untrusted source IP are rejected. Unknown checkout IDs are acknowledged without changing an order.
+5. Confirm the callback amount and M-Pesa receipt match the stored attempt. Independently reconcile sandbox records during testing.
 6. Keep production mode unsupported until Safaricom issues live credentials and the marketplace collection/settlement model is approved in writing.
 
 Official references:
