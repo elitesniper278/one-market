@@ -11,6 +11,7 @@ import { PrismaSessionStore } from "./prisma-session-store";
 import authRoutes from "./routes/auth";
 import marketplaceRoutes from "./routes/marketplace";
 import paymentRoutes from "./routes/payments";
+import messageRoutes from "./routes/messages";
 import workflowRoutes from "./routes/workflows";
 import producerServicesRoutes, { dispatchQueuedNotifications, expireSupplyReservationsBatch } from "./routes/producer-services";
 
@@ -132,6 +133,7 @@ app.get("/api/config",(_req,res)=>res.json({
 app.use("/api/auth",authRoutes);
 app.use("/api/marketplace",marketplaceRoutes);
 app.use("/api/payments",paymentRoutes);
+app.use("/api/messages",messageRoutes);
 app.use("/api/workflows",workflowRoutes);
 app.use("/api/producer-services",producerServicesRoutes);
 app.use("/api/assurance",assuranceRoutes);
