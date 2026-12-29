@@ -16,8 +16,8 @@ CREATE TABLE IF NOT EXISTS "OperationalPartner" (
   CONSTRAINT "OperationalPartner_pkey" PRIMARY KEY ("id")
 );
 ALTER TABLE "QualityInspection" ADD COLUMN IF NOT EXISTS "partnerId" TEXT, ADD COLUMN IF NOT EXISTS "partnerReference" TEXT;
-ALTER TABLE "FreightRequest" ADD COLUMN "partnerId" TEXT, ADD COLUMN "partnerReference" TEXT;
+ALTER TABLE "FreightRequest" ADD COLUMN IF NOT EXISTS "partnerId" TEXT, ADD COLUMN IF NOT EXISTS "partnerReference" TEXT;
 CREATE UNIQUE INDEX IF NOT EXISTS "OperationalPartner_credentialHash_key" ON "OperationalPartner"("credentialHash");
 CREATE INDEX IF NOT EXISTS "OperationalPartner_kind_status_idx" ON "OperationalPartner"("kind", "status");
-ALTER TABLE "QualityInspection" ADD CONSTRAINT "QualityInspection_partnerId_fkey" FOREIGN KEY ("partnerId") REFERENCES "OperationalPartner"("id") ON DELETE SET NULL ON UPDATE CASCADE;
-ALTER TABLE "FreightRequest" ADD CONSTRAINT "FreightRequest_partnerId_fkey" FOREIGN KEY ("partnerId") REFERENCES "OperationalPartner"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+DO $ BEGIN ALTER TABLE "QualityInspection" ADD CONSTRAINT "QualityInspection_partnerId_fkey" FOREIGN KEY ("partnerId") REFERENCES "OperationalPartner"("id") ON DELETE SET NULL ON UPDATE CASCADE; EXCEPTION WHEN duplicate_object THEN NULL; END $;
+DO $ BEGIN ALTER TABLE "FreightRequest" ADD CONSTRAINT "FreightRequest_partnerId_fkey" FOREIGN KEY ("partnerId") REFERENCES "OperationalPartner"("id") ON DELETE SET NULL ON UPDATE CASCADE; EXCEPTION WHEN duplicate_object THEN NULL; END $;
