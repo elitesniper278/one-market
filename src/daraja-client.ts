@@ -1,4 +1,4 @@
-import { createHash } from "node:crypto";
+import { createHash, timingSafeEqual } from "node:crypto";
 
 const sandboxBase = "https://sandbox.safaricom.co.ke";
 const productionBase = "https://api.safaricom.co.ke";
@@ -76,7 +76,7 @@ export async function initiateDarajaStkPush(input: {
 export function darajaCallbackTokenMatches(candidate: string): boolean {
   const expected = process.env.DARAJA_CALLBACK_TOKEN || "";
   if (!expected || candidate.length !== expected.length) return false;
-  return createHash("sha256").update(candidate).digest("hex") === createHash("sha256").update(expected).digest("hex");
+  const a=createHash("sha256").update(candidate).digest(); const b=createHash("sha256").update(expected).digest(); return timingSafeEqual(a,b);
 }
 
 export function darajaSourceIpAllowed(ip: string | undefined): boolean {
