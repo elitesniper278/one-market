@@ -13,9 +13,9 @@ assert.match(auth, /Never authorize a privileged action from a role cached in a 
 assert.match(payments, /actual === expected/);
 assert.match(payments, /status: "PENDING_PAYMENT", provider: null, providerPaymentRef: null/);
 const partners = readFileSync("src/routes/producer-services.ts", "utf8");
-assert.match(partners, /carrierTransitions:Record<string,string\[]>/);
+assert.match(partners, /carrierTransitions:Record<string,FreightStatus\[]>/);
 assert.match(partners, /status:\{in:carrierTransitions\[status\]\}/);
-assert.match(partners, /inspectionTransitions:Record<string,string\[]>/);
+assert.match(partners, /inspectionTransitions:Record<string,InspectionStatus\[]>/);
 assert.match(partners, /status:\{in:inspectionTransitions\[status\]\}/);
 console.log("Partner callback state transitions are constrained to valid forward-only paths.");
 console.log("Security regression checks passed: proxy trust configuration, fail-closed seller verification, live role lookup and payment transition guards.");
