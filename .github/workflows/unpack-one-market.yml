@@ -2,6 +2,14 @@ name: Unpack and verify ONE MARKET source
 
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'prisma/**'
+      - 'src/**'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'tsconfig.json'
 
 permissions:
   contents: write
