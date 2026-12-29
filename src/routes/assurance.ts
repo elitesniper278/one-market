@@ -9,7 +9,7 @@ const router = Router();
 const owner = [requireAuth, requireRole("ADMIN")];
 const staff = [requireAuth, requireRole("ADMIN", "MODERATOR")];
 const refundBlocks = { status: { in: ["REQUESTED", "UNDER_REVIEW", "APPROVED", "PROCESSING"] as any } };
-const codeFor = (id: string) => String(createHmac("sha256", process.env.SESSION_SECRET!).update(`delivery:${id}`).digest().readUInt32BE(0) % 10_000).padStart(4, "0");
+const codeFor = (id: string) => String(createHmac("sha256", process.env.SESSION_SECRET!).update(`delivery:${id}`).digest().readUInt32BE(0) % 1_000_000).padStart(6, "0");
 const guesses = rateLimit({ windowMs: 60 * 60 * 1000, limit: 5, keyGenerator: req => `code:${req.session.userId}:${req.params.id}` });
 
 router.get("/orders/:id/delivery-code", requireAuth, async (req, res, next) => { try {
@@ -19,7 +19,7 @@ router.get("/orders/:id/delivery-code", requireAuth, async (req, res, next) => {
 } catch (e) { next(e); } });
 
 router.post("/orders/:id/redeem-code", requireAuth, guesses, async (req, res, next) => { try {
-  const { code } = z.object({ code: z.string().regex(/^\d{4}$/) }).strict().parse(req.body);
+  const { code } = z.object({ code: z.string().regex(/^\d{6}$/) }).strict().parse(req.body);
   const order = await prisma.order.findFirst({ where: { id: String(req.params.id), seller: { userId: req.session.userId! }, status: { in: ["IN_FULFILMENT", "DELIVERED"] }, refundRequests: { none: refundBlocks } } });
   if (!order || code !== codeFor(order.id)) return res.status(409).json({ error: "code_or_order_not_accepted" });
   const now = new Date();
