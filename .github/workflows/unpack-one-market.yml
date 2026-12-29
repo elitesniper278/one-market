@@ -78,6 +78,28 @@ jobs:
           node-version: 22
       - name: Install dependencies
         run: npm install --no-fund
+      - name: Preserve reproducible dependency lockfile and inspect advisories
+        shell: bash
+        run: |
+          if [ -f package-lock.json ]; then
+            git add package-lock.json
+            if ! git diff --cached --quiet; then
+              git commit -m "Add reproducible npm dependency lockfile"
+              git push
+            fi
+          fi
+          npm audit --json > /tmp/one-market-npm-audit.json || true
+          node - <<'NODE'
+          const fs = require('fs');
+          const audit = JSON.parse(fs.readFileSync('/tmp/one-market-npm-audit.json', 'utf8'));
+          console.log(JSON.stringify({
+            metadata: audit.metadata?.vulnerabilities ?? null,
+            advisories: Object.entries(audit.vulnerabilities ?? {}).map(([name, v]) => ({
+              name, severity: v.severity, direct: v.isDirect,
+              range: v.range, fixAvailable: v.fixAvailable
+            }))
+          }, null, 2));
+          NODE
       - name: Run source and security checks
         run: |
           npm run check:source
