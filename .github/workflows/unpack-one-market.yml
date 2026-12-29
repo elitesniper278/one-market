@@ -2,6 +2,12 @@ name: Unpack and verify ONE MARKET source
 
 on:
   workflow_dispatch:
+    inputs:
+      reimport_source:
+        description: 'Re-extract the original ZIP and overwrite source changes'
+        required: false
+        default: false
+        type: boolean
   push:
     branches: [main]
     paths:
@@ -24,7 +30,7 @@ jobs:
         with:
           persist-credentials: true
       - name: Safely unpack project into repository root
-        if: github.event_name == 'workflow_dispatch'
+        if: github.event_name == 'workflow_dispatch' && inputs.reimport_source == true
         shell: bash
         run: |
           python3 - <<'PY'
