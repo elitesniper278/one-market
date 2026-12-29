@@ -1,4 +1,6 @@
-These pre-launch incremental migration files are retained for audit history only.
-The Neon database was verified empty before first deployment, so the active migration
-chain is squashed into prisma/migrations/20261221000000_initial_schema.
-Do not move these files back into prisma/migrations for the fresh ONE MARKET database.
+These incremental migration files are retained for audit history only.
+The active initial schema migration is regenerated from the current Prisma schema during CI,
+so a fresh database receives every current table, relation, index and enum.
+The existing Neon database was updated additively and verified separately. Do not run
+prisma migrate deploy against an existing database until its migration history and
+baseline checksum have been reconciled.
