@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { timingSafeEqual } from "node:crypto";
+import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import { z } from "zod";
 import { prisma } from "../db";
 import { requireAuth, requireRole } from "../security/auth";
@@ -57,6 +57,70 @@ export async function expireSupplyReservationsBatch(limit=200) {
  for(const item of expired){const changed=await prisma.$transaction(async tx=>{const done=await tx.supplyReservation.updateMany({where:{id:item.id,status:"ACTIVE",expiresAt:{lte:new Date()}},data:{status:"EXPIRED"}});if(done.count)await tx.listing.update({where:{id:item.listingId},data:{stock:{increment:item.quantity}}});return done.count;});if(changed)released++;}
  return {released};
 }
+
+
+// Operational partner registry. Partner credentials are displayed once at creation and stored only as hashes.
+const owner = [requireAuth, requireRole("ADMIN")];
+const partnerHash = (token:string) => createHash("sha256").update(token).digest("hex");
+const partnerTokenMatches = (candidate:string, expected:string) => safeEqual(partnerHash(candidate), expected);
+router.get("/admin/partners", ...owner, async (_req,res,next) => { try {
+ const items=await prisma.operationalPartner.findMany({orderBy:{createdAt:"desc"},select:{id:true,name:true,kind:true,status:true,contactName:true,contactEmail:true,contactPhone:true,serviceRegions:true,supportsColdChain:true,createdAt:true}});
+ res.json({items});
+} catch(e){next(e);} });
+router.post("/admin/partners", ...owner, async(req,res,next) => { try {
+ const input=z.object({name:z.string().trim().min(2).max(160),kind:z.enum(["CARRIER","INSPECTOR"]),contactName:z.string().trim().max(120).optional(),contactEmail:z.string().email().max(254).optional(),contactPhone:z.string().regex(/^\\+?[1-9][0-9]{7,14}$/).optional(),serviceRegions:z.array(z.string().trim().min(2).max(80)).max(50).default([]),supportsColdChain:z.boolean().default(false)}).strict().parse(req.body);
+ const token=randomBytes(32).toString("base64url");
+ const partner=await prisma.operationalPartner.create({data:{...input,credentialHash:partnerHash(token)},select:{id:true,name:true,kind:true,status:true}});
+ await prisma.auditEvent.create({data:{actorId:req.session.userId,action:"operational_partner_created",targetType:"OperationalPartner",targetId:partner.id,metadata:{kind:partner.kind}}});
+ res.status(201).json({partner,callbackToken:token,warning:"Copy this token now. It cannot be retrieved later; store it in the partner's secret manager."});
+} catch(e){next(e);} });
+router.patch("/admin/partners/:id/status", ...owner, async(req,res,next) => { try {
+ const input=z.object({status:z.enum(["PENDING","ACTIVE","SUSPENDED"])}).strict().parse(req.body);
+ const updated=await prisma.operationalPartner.update({where:{id:String(req.params.id)},data:{status:input.status},select:{id:true,status:true}});
+ await prisma.auditEvent.create({data:{actorId:req.session.userId,action:"operational_partner_status_changed",targetType:"OperationalPartner",targetId:updated.id,metadata:{status:updated.status}}});
+ res.json(updated);
+} catch(e){next(e);} });
+router.post("/admin/freight/:id/assign-partner", ...owner, async(req,res,next) => { try {
+ const input=z.object({partnerId:z.string().min(1).max(100),partnerReference:z.string().trim().max(160).optional()}).strict().parse(req.body);
+ const partner=await prisma.operationalPartner.findFirst({where:{id:input.partnerId,kind:"CARRIER",status:"ACTIVE"},select:{id:true,supportsColdChain:true}});
+ const request=await prisma.freightRequest.findUnique({where:{id:String(req.params.id)},select:{id:true,requiresColdChain:true,status:true}});
+ if(!partner||!request)return res.status(404).json({error:"active_carrier_or_freight_request_not_found"});
+ if(request.requiresColdChain&&!partner.supportsColdChain)return res.status(409).json({error:"carrier_cold_chain_capability_not_verified"});
+ const updated=await prisma.freightRequest.update({where:{id:request.id},data:{partnerId:partner.id,partnerReference:input.partnerReference}});
+ await prisma.auditEvent.create({data:{actorId:req.session.userId,action:"freight_partner_assigned",targetType:"FreightRequest",targetId:updated.id,metadata:{partnerId:partner.id}}});
+ res.json({id:updated.id,status:updated.status,partnerId:partner.id,note:"Partner assigned for response. Booking is not confirmed until the carrier sends an authenticated BOOKED callback."});
+} catch(e){next(e);} });
+router.post("/admin/inspections/:id/assign-partner", ...owner, async(req,res,next) => { try {
+ const input=z.object({partnerId:z.string().min(1).max(100),partnerReference:z.string().trim().max(160).optional()}).strict().parse(req.body);
+ const partner=await prisma.operationalPartner.findFirst({where:{id:input.partnerId,kind:"INSPECTOR",status:"ACTIVE"},select:{id:true}});
+ if(!partner)return res.status(404).json({error:"active_inspection_partner_not_found"});
+ const updated=await prisma.qualityInspection.update({where:{id:String(req.params.id)},data:{partnerId:partner.id,partnerReference:input.partnerReference}});
+ await prisma.auditEvent.create({data:{actorId:req.session.userId,action:"inspection_partner_assigned",targetType:"QualityInspection",targetId:updated.id,metadata:{partnerId:partner.id}}});
+ res.json({id:updated.id,status:updated.status,partnerId:partner.id,note:"Inspector assigned for response. No inspection is booked or completed until an authenticated partner callback confirms it."});
+} catch(e){next(e);} });
+
+// Partner callbacks use a one-time-issued bearer token, hashed at rest. They can update only jobs assigned to that partner.
+router.post("/partners/callback", async(req,res,next) => { try {
+ const partnerId=String(req.get("x-one-market-partner-id")||"");
+ const supplied=String(req.get("x-one-market-partner-token")||"");
+ if(!partnerId||!supplied)return res.status(401).json({error:"partner_authentication_required"});
+ const partner=await prisma.operationalPartner.findFirst({where:{id:partnerId,status:"ACTIVE"},select:{id:true,kind:true,credentialHash:true}});
+ if(!partner?.credentialHash||!partnerTokenMatches(supplied,partner.credentialHash))return res.status(401).json({error:"partner_authentication_failed"});
+ const input=z.object({kind:z.enum(["CARRIER","INSPECTOR"]),requestId:z.string().min(1).max(100),status:z.string().min(2).max(30),partnerReference:z.string().trim().max(160).optional(),carrierName:z.string().trim().max(120).optional(),vehicleType:z.string().trim().max(100).optional(),quotedCostMinor:z.number().int().nonnegative().max(100000000000).optional(),trackingReference:z.string().trim().max(150).optional(),proofReference:z.string().trim().max(500).optional(),inspectorName:z.string().trim().max(120).optional(),inspectorOrganization:z.string().trim().max(160).optional(),findings:z.string().trim().min(10).max(4000).optional(),reportReference:z.string().trim().max(500).optional(),scheduledAt:z.string().datetime().optional()}).strict().parse(req.body);
+ if(input.kind!==partner.kind)return res.status(403).json({error:"partner_kind_mismatch"});
+ if(partner.kind==="CARRIER"){
+  const status=z.enum(["QUOTED","BOOKED","IN_TRANSIT","DELIVERED","CANCELLED","FAILED"]).parse(input.status);
+  if(["BOOKED","IN_TRANSIT","DELIVERED"].includes(status)&&!input.trackingReference&&!input.partnerReference)return res.status(400).json({error:"carrier_reference_required"});
+  const updated=await prisma.freightRequest.updateMany({where:{id:input.requestId,partnerId:partner.id,status:{notIn:["CANCELLED","FAILED","DELIVERED"]}},data:{status,carrierName:input.carrierName,vehicleType:input.vehicleType,quotedCostMinor:input.quotedCostMinor===undefined?undefined:BigInt(input.quotedCostMinor),trackingReference:input.trackingReference,proofReference:input.proofReference,partnerReference:input.partnerReference}});
+  if(!updated.count)return res.status(404).json({error:"assigned_freight_request_not_found_or_closed"});
+  return res.json({updated:true,status});
+ }
+ const status=z.enum(["ACCEPTED","SCHEDULED","IN_PROGRESS","PASSED","FAILED","CANCELLED"]).parse(input.status);
+ if(["PASSED","FAILED"].includes(status)&&(!input.findings||!input.reportReference))return res.status(400).json({error:"inspection_findings_and_report_required"});
+ const updated=await prisma.qualityInspection.updateMany({where:{id:input.requestId,partnerId:partner.id,status:{notIn:["CANCELLED","PASSED","FAILED"]}},data:{status,inspectorName:input.inspectorName,inspectorOrganization:input.inspectorOrganization,scheduledAt:input.scheduledAt?new Date(input.scheduledAt):undefined,findings:input.findings,reportReference:input.reportReference,completedAt:["PASSED","FAILED"].includes(status)?new Date():undefined,partnerReference:input.partnerReference}});
+ if(!updated.count)return res.status(404).json({error:"assigned_inspection_not_found_or_closed"});
+ return res.json({updated:true,status});
+} catch(e){next(e);} });
 
 // Independent inspection is requested and tracked here; an inspector must separately accept and perform it.
 const inspectionSchema=z.object({listingId:z.string().min(1).max(100),orderId:z.string().min(1).max(100).optional(),inspectionLocation:z.string().trim().min(3).max(250),scope:z.string().trim().min(10).max(2000),gradeClaimed:z.string().trim().max(120).optional()}).strict();
