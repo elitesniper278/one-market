@@ -49,7 +49,7 @@ jobs:
             npx prisma migrate diff --from-empty --to-schema-datamodel prisma/schema.prisma --script > prisma/migrations/20261221000000_initial_schema/migration.sql
             test -s prisma/migrations/20261221000000_initial_schema/migration.sql
           fi
-          for migration in 20261222170000_bulk_procurement_quotes 20261222183000_producer_services 20261222200000_supply_reservations 20261222210000_user_phone 20261222233000_marketplace_search 20261228150000_trust_payout_sla; do
+          for migration in 20261222170000_bulk_procurement_quotes 20261222183000_producer_services 20261222200000_supply_reservations 20261222210000_user_phone 20261222233000_marketplace_search 20261228150000_trust_payout_sla 20261230100000_daraja_checkout_id; do
             if [ -f "prisma/migrations/$migration/migration.sql" ]; then
               mkdir -p "prisma/legacy-migrations/$migration"
               cp "prisma/migrations/$migration/migration.sql" "prisma/legacy-migrations/$migration/migration.sql"
