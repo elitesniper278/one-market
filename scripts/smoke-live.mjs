@@ -1,0 +1,28 @@
+const base = (process.env.LIVE_BASE_URL || "https://one-market-kenya-demo-20261229.onrender.com").replace(/\\/$/, "");
+async function request(path, options = {}) {
+  const response = await fetch(base + path, { ...options, signal: AbortSignal.timeout(30000) });
+  if (!response.ok) throw new Error(`${path} returned HTTP ${response.status}`);
+  return response;
+}
+const health = await (await request("/api/health/ready")).json();
+if (!health.ok || health.dependencies?.database !== "ready" || health.dependencies?.rateLimitCache !== "redis-ready") {
+  throw new Error("Readiness endpoint did not confirm database and Redis availability");
+}
+console.log("PASS live readiness: database + rate-limit Redis");
+const config = await (await request("/api/config")).json();
+if (config.launchCountry !== "KE" || config.launchCurrency !== "KES" || config.livePaymentsEnabled !== false || config.paymentProvider !== "disabled") {
+  throw new Error("Public launch configuration is not safely disabled for payments");
+}
+console.log("PASS launch config: Kenya/KES and payments safely disabled");
+const home = await request("/");
+const html = await home.text();
+if (!html.toLowerCase().includes("<html")) throw new Error("Home page did not return HTML");
+console.log("PASS public homepage");
+const csrfResponse = await request("/api/security/csrf");
+const first = await csrfResponse.json();
+const cookies = csrfResponse.headers.getSetCookie?.() || [];
+const sessionCookie = cookies.map(value => value.split(";")[0]).find(value => value.startsWith("om.sid="));
+if (!first.csrfToken || !sessionCookie) throw new Error("CSRF/session cookie was not issued");
+const second = await (await request("/api/security/csrf", { headers: { Cookie: sessionCookie } })).json();
+if (second.csrfToken !== first.csrfToken) throw new Error("Session did not persist between requests");
+console.log("PASS PostgreSQL-backed anonymous session persists across requests");
