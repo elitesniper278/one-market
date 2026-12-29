@@ -23,8 +23,11 @@ assert.match(auth, /where: \{ id: userId \}.*select: \{ role: true, disabledAt: 
 // CSRF: all state-changing /api methods are guarded, with only explicit signed/provider callbacks exempt.
 assert.match(server, /app\.use\("\/api",\(req,res,next\)=>\{[\s\S]*csrf_validation_failed/);
 assert.match(server, /reqOrigin!==origin/);
-assert.match(server, /new Set\(\["\/payments\/webhooks\/flutterwave","\/producer-services\/ussd\/callback"\]\)/);
+assert.match(server, /new Set\(\["\/payments\/webhooks\/flutterwave","\/payments\/webhooks\/daraja","\/producer-services\/ussd\/callback"\]\)/);
 assert.match(payments, /safeEqual\(signature, secret\)/);
+assert.match(payments, /darajaCallbackTokenMatches\(token\)/);
+assert.match(payments, /darajaSourceIpAllowed\(req\.ip\)/);
+assert.match(payments, /providerCheckoutId: checkoutId/);
 assert.match(producerServices, /safeEqual\(secret,supplied\)/);
 // Privilege escalation: role checks must query the database and admin money actions are owner-only.
 assert.match(auth, /Never authorize a privileged action from a role cached in a session/);
