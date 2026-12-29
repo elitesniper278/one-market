@@ -1,5 +1,5 @@
-DO $ BEGIN CREATE TYPE "OperationalPartnerKind" AS ENUM ('CARRIER','INSPECTOR'); EXCEPTION WHEN duplicate_object THEN NULL; END $;
-DO $ BEGIN CREATE TYPE "OperationalPartnerStatus" AS ENUM ('PENDING','ACTIVE','SUSPENDED'); EXCEPTION WHEN duplicate_object THEN NULL; END $;
+DO $body$ BEGIN CREATE TYPE "OperationalPartnerKind" AS ENUM ('CARRIER','INSPECTOR'); EXCEPTION WHEN duplicate_object THEN NULL; END $body$;
+DO $body$ BEGIN CREATE TYPE "OperationalPartnerStatus" AS ENUM ('PENDING','ACTIVE','SUSPENDED'); EXCEPTION WHEN duplicate_object THEN NULL; END $body$;
 CREATE TABLE IF NOT EXISTS "OperationalPartner" (
   "id" TEXT NOT NULL,
   "name" TEXT NOT NULL,
@@ -19,5 +19,5 @@ ALTER TABLE "QualityInspection" ADD COLUMN IF NOT EXISTS "partnerId" TEXT, ADD C
 ALTER TABLE "FreightRequest" ADD COLUMN IF NOT EXISTS "partnerId" TEXT, ADD COLUMN IF NOT EXISTS "partnerReference" TEXT;
 CREATE UNIQUE INDEX IF NOT EXISTS "OperationalPartner_credentialHash_key" ON "OperationalPartner"("credentialHash");
 CREATE INDEX IF NOT EXISTS "OperationalPartner_kind_status_idx" ON "OperationalPartner"("kind", "status");
-DO $ BEGIN ALTER TABLE "QualityInspection" ADD CONSTRAINT "QualityInspection_partnerId_fkey" FOREIGN KEY ("partnerId") REFERENCES "OperationalPartner"("id") ON DELETE SET NULL ON UPDATE CASCADE; EXCEPTION WHEN duplicate_object THEN NULL; END $;
-DO $ BEGIN ALTER TABLE "FreightRequest" ADD CONSTRAINT "FreightRequest_partnerId_fkey" FOREIGN KEY ("partnerId") REFERENCES "OperationalPartner"("id") ON DELETE SET NULL ON UPDATE CASCADE; EXCEPTION WHEN duplicate_object THEN NULL; END $;
+DO $body$ BEGIN ALTER TABLE "QualityInspection" ADD CONSTRAINT "QualityInspection_partnerId_fkey" FOREIGN KEY ("partnerId") REFERENCES "OperationalPartner"("id") ON DELETE SET NULL ON UPDATE CASCADE; EXCEPTION WHEN duplicate_object THEN NULL; END $body$;
+DO $body$ BEGIN ALTER TABLE "FreightRequest" ADD CONSTRAINT "FreightRequest_partnerId_fkey" FOREIGN KEY ("partnerId") REFERENCES "OperationalPartner"("id") ON DELETE SET NULL ON UPDATE CASCADE; EXCEPTION WHEN duplicate_object THEN NULL; END $body$;
