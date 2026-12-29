@@ -50,6 +50,12 @@ CREATE TYPE "RiskSeverity" AS ENUM ('LOW', 'MEDIUM', 'HIGH', 'CRITICAL');
 CREATE TYPE "RiskStatus" AS ENUM ('OPEN', 'REVIEWING', 'CLEARED', 'ACTIONED');
 
 -- CreateEnum
+CREATE TYPE "OperationalPartnerKind" AS ENUM ('CARRIER', 'INSPECTOR');
+
+-- CreateEnum
+CREATE TYPE "OperationalPartnerStatus" AS ENUM ('PENDING', 'ACTIVE', 'SUSPENDED');
+
+-- CreateEnum
 CREATE TYPE "InspectionStatus" AS ENUM ('REQUESTED', 'ACCEPTED', 'SCHEDULED', 'IN_PROGRESS', 'PASSED', 'FAILED', 'CANCELLED');
 
 -- CreateEnum
@@ -262,6 +268,7 @@ CREATE TABLE "PaymentAttempt" (
     "provider" TEXT NOT NULL DEFAULT 'flutterwave',
     "txRef" TEXT NOT NULL,
     "providerTransactionId" TEXT,
+    "providerCheckoutId" TEXT,
     "expectedAmountMinor" BIGINT NOT NULL,
     "currency" VARCHAR(3) NOT NULL,
     "status" "PaymentStatus" NOT NULL DEFAULT 'INITIATED',
@@ -423,6 +430,8 @@ CREATE TABLE "QualityInspection" (
     "findings" TEXT,
     "reportReference" TEXT,
     "status" "InspectionStatus" NOT NULL DEFAULT 'REQUESTED',
+    "partnerId" TEXT,
+    "partnerReference" TEXT,
     "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "updatedAt" TIMESTAMP(3) NOT NULL,
 
@@ -451,6 +460,8 @@ CREATE TABLE "FreightRequest" (
     "trackingReference" TEXT,
     "proofReference" TEXT,
     "status" "FreightStatus" NOT NULL DEFAULT 'REQUESTED',
+    "partnerId" TEXT,
+    "partnerReference" TEXT,
     "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "updatedAt" TIMESTAMP(3) NOT NULL,
 
@@ -521,6 +532,59 @@ CREATE TABLE "SupplyReservation" (
     CONSTRAINT "SupplyReservation_pkey" PRIMARY KEY ("id")
 );
 
+-- CreateTable
+CREATE TABLE "Session" (
+    "sid" TEXT NOT NULL,
+    "data" JSONB NOT NULL,
+    "expiresAt" TIMESTAMP(3) NOT NULL,
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updatedAt" TIMESTAMP(3) NOT NULL,
+
+    CONSTRAINT "Session_pkey" PRIMARY KEY ("sid")
+);
+
+-- CreateTable
+CREATE TABLE "Conversation" (
+    "id" TEXT NOT NULL,
+    "orderId" TEXT NOT NULL,
+    "buyerId" TEXT NOT NULL,
+    "sellerId" TEXT NOT NULL,
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updatedAt" TIMESTAMP(3) NOT NULL,
+
+    CONSTRAINT "Conversation_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "Message" (
+    "id" TEXT NOT NULL,
+    "conversationId" TEXT NOT NULL,
+    "senderId" TEXT NOT NULL,
+    "body" VARCHAR(4000) NOT NULL,
+    "readAt" TIMESTAMP(3),
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT "Message_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
+CREATE TABLE "OperationalPartner" (
+    "id" TEXT NOT NULL,
+    "name" TEXT NOT NULL,
+    "kind" "OperationalPartnerKind" NOT NULL,
+    "status" "OperationalPartnerStatus" NOT NULL DEFAULT 'PENDING',
+    "contactName" TEXT,
+    "contactEmail" TEXT,
+    "contactPhone" TEXT,
+    "serviceRegions" TEXT[] DEFAULT ARRAY[]::TEXT[],
+    "supportsColdChain" BOOLEAN NOT NULL DEFAULT false,
+    "credentialHash" TEXT,
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updatedAt" TIMESTAMP(3) NOT NULL,
+
+    CONSTRAINT "OperationalPartner_pkey" PRIMARY KEY ("id")
+);
+
 -- CreateIndex
 CREATE UNIQUE INDEX "User_email_key" ON "User"("email");
 
@@ -571,6 +635,9 @@ CREATE UNIQUE INDEX "PaymentAttempt_txRef_key" ON "PaymentAttempt"("txRef");
 
 -- CreateIndex
 CREATE UNIQUE INDEX "PaymentAttempt_providerTransactionId_key" ON "PaymentAttempt"("providerTransactionId");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "PaymentAttempt_providerCheckoutId_key" ON "PaymentAttempt"("providerCheckoutId");
 
 -- CreateIndex
 CREATE INDEX "PaymentAttempt_orderId_status_idx" ON "PaymentAttempt"("orderId", "status");
@@ -647,6 +714,30 @@ CREATE INDEX "SupplyReservation_sellerId_status_createdAt_idx" ON "SupplyReserva
 -- CreateIndex
 CREATE INDEX "SupplyReservation_inquiryId_status_idx" ON "SupplyReservation"("inquiryId", "status");
 
+-- CreateIndex
+CREATE INDEX "Session_expiresAt_idx" ON "Session"("expiresAt");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "Conversation_orderId_key" ON "Conversation"("orderId");
+
+-- CreateIndex
+CREATE INDEX "Conversation_buyerId_updatedAt_idx" ON "Conversation"("buyerId", "updatedAt");
+
+-- CreateIndex
+CREATE INDEX "Conversation_sellerId_updatedAt_idx" ON "Conversation"("sellerId", "updatedAt");
+
+-- CreateIndex
+CREATE INDEX "Message_conversationId_createdAt_idx" ON "Message"("conversationId", "createdAt");
+
+-- CreateIndex
+CREATE INDEX "Message_senderId_createdAt_idx" ON "Message"("senderId", "createdAt");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "OperationalPartner_credentialHash_key" ON "OperationalPartner"("credentialHash");
+
+-- CreateIndex
+CREATE INDEX "OperationalPartner_kind_status_idx" ON "OperationalPartner"("kind", "status");
+
 -- AddForeignKey
 ALTER TABLE "SellerProfile" ADD CONSTRAINT "SellerProfile_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
@@ -712,4 +803,25 @@ ALTER TABLE "SupplierInquiry" ADD CONSTRAINT "SupplierInquiry_buyerId_fkey" FORE
 
 -- AddForeignKey
 ALTER TABLE "SupplierInquiry" ADD CONSTRAINT "SupplierInquiry_sellerId_fkey" FOREIGN KEY ("sellerId") REFERENCES "SellerProfile"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "QualityInspection" ADD CONSTRAINT "QualityInspection_partnerId_fkey" FOREIGN KEY ("partnerId") REFERENCES "OperationalPartner"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "FreightRequest" ADD CONSTRAINT "FreightRequest_partnerId_fkey" FOREIGN KEY ("partnerId") REFERENCES "OperationalPartner"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "Conversation" ADD CONSTRAINT "Conversation_orderId_fkey" FOREIGN KEY ("orderId") REFERENCES "Order"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "Conversation" ADD CONSTRAINT "Conversation_buyerId_fkey" FOREIGN KEY ("buyerId") REFERENCES "User"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "Conversation" ADD CONSTRAINT "Conversation_sellerId_fkey" FOREIGN KEY ("sellerId") REFERENCES "SellerProfile"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "Message" ADD CONSTRAINT "Message_conversationId_fkey" FOREIGN KEY ("conversationId") REFERENCES "Conversation"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "Message" ADD CONSTRAINT "Message_senderId_fkey" FOREIGN KEY ("senderId") REFERENCES "User"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
