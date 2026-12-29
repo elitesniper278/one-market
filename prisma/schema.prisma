@@ -464,7 +464,15 @@ model SupplierInquiry {
 
 
 // Operational records: these do not imply that a third-party provider has accepted a job.
-enum OperationalPartnerKind {\n  CARRIER\n  INSPECTOR\n}\nenum OperationalPartnerStatus {\n  PENDING\n  ACTIVE\n  SUSPENDED\n}
+enum OperationalPartnerKind {
+  CARRIER
+  INSPECTOR
+}
+enum OperationalPartnerStatus {
+  PENDING
+  ACTIVE
+  SUSPENDED
+}
 
 enum InspectionStatus {
   REQUESTED
