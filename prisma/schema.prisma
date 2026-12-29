@@ -94,6 +94,8 @@ model User {
   reviews Review[]
   complaints Complaint[]
   complaintMessages ComplaintMessage[]
+  buyerConversations Conversation[] @relation("ConversationBuyer")
+  sentMessages Message[]
   auditEvents AuditEvent[] @relation("ActorEvents")
 }
 model SellerProfile {
@@ -118,6 +120,7 @@ model SellerProfile {
   payoutRequests PayoutRequest[]
   ledgerEntries SellerLedgerEntry[]
   inquiries SupplierInquiry[]
+  conversations Conversation[]
 }
 model CountryGate {
   code String @id
@@ -193,6 +196,7 @@ model Order {
   review Review?
   delivery Delivery?
   refundRequests RefundRequest[]
+  conversation Conversation?
   @@index([buyerId, createdAt])
   @@index([sellerId, status])
 }
@@ -612,4 +616,33 @@ model Session {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
   @@index([expiresAt])
+}
+
+
+model Conversation {
+  id String @id @default(cuid())
+  orderId String @unique
+  order Order @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  buyerId String
+  buyer User @relation("ConversationBuyer", fields: [buyerId], references: [id], onDelete: Restrict)
+  sellerId String
+  seller SellerProfile @relation(fields: [sellerId], references: [id], onDelete: Restrict)
+  messages Message[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@index([buyerId, updatedAt])
+  @@index([sellerId, updatedAt])
+}
+
+model Message {
+  id String @id @default(cuid())
+  conversationId String
+  conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  senderId String
+  sender User @relation(fields: [senderId], references: [id], onDelete: Restrict)
+  body String @db.VarChar(4000)
+  readAt DateTime?
+  createdAt DateTime @default(now())
+  @@index([conversationId, createdAt])
+  @@index([senderId, createdAt])
 }
