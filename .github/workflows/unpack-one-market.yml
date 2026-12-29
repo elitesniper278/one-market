@@ -43,13 +43,6 @@ jobs:
           DATABASE_URL: postgresql://onemarket:ci-password@localhost:5432/onemarket?schema=public
           DIRECT_URL: postgresql://onemarket:ci-password@localhost:5432/onemarket?schema=public
         run: |
-          if [ -f package-lock.json ]; then
-            git add package-lock.json
-            if ! git diff --cached --quiet; then
-              git commit -m "Add reproducible npm dependency lockfile"
-              git push
-            fi
-          fi
           if [ ! -s prisma/migrations/20261221000000_initial_schema/migration.sql ]; then
             mkdir -p prisma/migrations/20261221000000_initial_schema
             npx prisma migrate diff --from-empty --to-schema-datamodel prisma/schema.prisma --script > prisma/migrations/20261221000000_initial_schema/migration.sql
