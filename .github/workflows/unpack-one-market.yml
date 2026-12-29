@@ -33,9 +33,11 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Install dependencies
-        run: npm ci --no-fund
-      - name: Preserve reproducible dependency lockfile and inspect advisories
+      - name: Resolve reviewed dependency overrides and install
+        run: |
+          npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+          npm ci --no-fund
+      - name: Generate initial schema migration and inspect advisories
         shell: bash
         run: |
           if [ -f package-lock.json ]; then
@@ -44,6 +46,11 @@ jobs:
               git commit -m "Add reproducible npm dependency lockfile"
               git push
             fi
+          fi
+          if [ ! -s prisma/migrations/20261221000000_initial_schema/migration.sql ]; then
+            mkdir -p prisma/migrations/20261221000000_initial_schema
+            npx prisma migrate diff --from-empty --to-schema-datamodel prisma/schema.prisma --script > prisma/migrations/20261221000000_initial_schema/migration.sql
+            test -s prisma/migrations/20261221000000_initial_schema/migration.sql
           fi
           npm audit --json > /tmp/one-market-npm-audit.json || true
           node - <<'NODE'
@@ -57,6 +64,11 @@ jobs:
             }))
           }, null, 2));
           NODE
+          git add package-lock.json prisma/migrations/20261221000000_initial_schema/migration.sql
+          if ! git diff --cached --quiet; then
+            git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Add initial database baseline and patched dependency lockfile'
+            git push
+          fi
       - name: Run source and security checks
         run: |
           npm run check:source
@@ -70,6 +82,7 @@ jobs:
       - name: Validate Prisma and build TypeScript
         env:
           DATABASE_URL: postgresql://onemarket:ci-password@localhost:5432/onemarket?schema=public
+          DIRECT_URL: postgresql://onemarket:ci-password@localhost:5432/onemarket?schema=public
         run: |
           npx prisma validate
           npx prisma generate
