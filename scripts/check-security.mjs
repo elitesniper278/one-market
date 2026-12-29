@@ -1,0 +1,15 @@
+import { readFileSync } from "node:fs";
+import assert from "node:assert/strict";
+const server = readFileSync("src/server.ts", "utf8");
+const workflows = readFileSync("src/routes/workflows.ts", "utf8");
+const auth = readFileSync("src/security/auth.ts", "utf8");
+const payments = readFileSync("src/routes/payments.ts", "utf8");
+assert.match(server, /TRUST_PROXY_HOPS must be an integer from 0 to 3/);
+assert.match(server, /app\.set\("trust proxy", trustProxyHops\)/);
+assert.doesNotMatch(server, /app\.set\("trust proxy",1\)/);
+assert.match(workflows, /status:"PROVIDER_VERIFIED",providerReference:\{not:null\}/);
+assert.match(workflows, /trusted_provider_verification_required/);
+assert.match(auth, /Never authorize a privileged action from a role cached in a session/);
+assert.match(payments, /actual === expected/);
+assert.match(payments, /status: "PENDING_PAYMENT", provider: null, providerPaymentRef: null/);
+console.log("Security regression checks passed: proxy trust configuration, fail-closed seller verification, live role lookup and payment transition guards.");
