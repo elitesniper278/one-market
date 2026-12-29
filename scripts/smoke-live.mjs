@@ -1,9 +1,22 @@
 const rawBase = process.env.LIVE_BASE_URL || "https://one-market-kenya-demo-20261229.onrender.com";
 const base = rawBase.endsWith("/") ? rawBase.slice(0, -1) : rawBase;
 async function request(path, options = {}) {
-  const response = await fetch(base + path, { ...options, signal: AbortSignal.timeout(30000) });
-  if (!response.ok) throw new Error(`${path} returned HTTP ${response.status}`);
-  return response;
+  let lastError;
+  for (let attempt = 1; attempt <= 6; attempt++) {
+    try {
+      const response = await fetch(base + path, { ...options, signal: AbortSignal.timeout(30000) });
+      if (response.ok) return response;
+      if (![502, 503, 504].includes(response.status) || attempt === 6) {
+        throw new Error(`${path} returned HTTP ${response.status}`);
+      }
+      lastError = new Error(`${path} temporarily returned HTTP ${response.status}`);
+    } catch (error) {
+      lastError = error;
+      if (attempt === 6 || (error instanceof Error && !/fetch failed|temporarily returned|timeout/i.test(error.message))) throw error;
+    }
+    await new Promise(resolve => setTimeout(resolve, 5000));
+  }
+  throw lastError || new Error(`${path} did not become ready`);
 }
 const health = await (await request("/api/health/ready")).json();
 if (!health.ok || health.dependencies?.database !== "ready" || health.dependencies?.rateLimitCache !== "redis-ready") {
