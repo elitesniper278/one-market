@@ -601,3 +601,14 @@ model SupplyReservation {
   @@index([sellerId, status, createdAt])
   @@index([inquiryId, status])
 }
+
+ 
+// Durable browser sessions live in PostgreSQL, not the ephemeral free Redis cache.
+model Session {
+  sid String @id
+  data Json
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@index([expiresAt])
+}
