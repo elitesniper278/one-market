@@ -17,6 +17,7 @@ import producerServicesRoutes, { dispatchQueuedNotifications, expireSupplyReserv
 import assuranceRoutes, { sweepOrders } from "./routes/assurance";
 
 import { triageComplaints } from "./triage";
+import { darajaIsConfigured } from "./daraja-client";
 const app=express();
 const production=process.env.NODE_ENV==="production";
 const origin=process.env.APP_ORIGIN;
@@ -125,8 +126,8 @@ app.get("/api/config",(_req,res)=>res.json({
   supportedCountries:["KE"],
   supportEmail:process.env.SUPPORT_EMAIL?.trim() || null,
   supportEmailConfigured:Boolean(process.env.SUPPORT_EMAIL?.trim()),
-  paymentProvider:process.env.PAYMENT_PROVIDER === "flutterwave" ? "flutterwave" : "disabled",
-  livePaymentsEnabled:process.env.PAYMENT_PROVIDER === "flutterwave" && Boolean(process.env.FLW_SECRET_KEY && process.env.FLW_SECRET_HASH)
+  paymentProvider:darajaIsConfigured() ? "daraja_sandbox" : process.env.PAYMENT_PROVIDER === "flutterwave" ? "flutterwave" : "disabled",
+  livePaymentsEnabled:false
 }));
 app.use("/api/auth",authRoutes);
 app.use("/api/marketplace",marketplaceRoutes);
