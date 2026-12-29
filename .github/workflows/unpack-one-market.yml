@@ -1,16 +1,13 @@
-name: Unpack ONE MARKET source archive
+name: Unpack and verify ONE MARKET source
 
 on:
-  push:
-    paths:
-      - 'ONE_MARKET_remediation_update_2026-12-28.zip'
-      - '.github/workflows/unpack-one-market.yml'
+  workflow_dispatch:
 
 permissions:
   contents: write
 
 jobs:
-  unpack:
+  unpack-and-verify:
     runs-on: ubuntu-latest
     steps:
       - name: Check out repository
@@ -58,8 +55,6 @@ jobs:
               else:
                   shutil.copy2(item, target)
 
-          helper = Path(".github/workflows/unpack-one-market.yml")
-          helper.unlink(missing_ok=True)
           print("ONE MARKET source extracted successfully.")
           PY
       - name: Commit extracted source
@@ -69,3 +64,27 @@ jobs:
           git add -A
           git commit -m "Extract ONE MARKET project source"
           git push
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install dependencies
+        run: npm install --no-fund
+      - name: Run source and security checks
+        run: |
+          npm run check:source
+          npm run check:security
+          npm run check:auth-security
+          npm run check:trust
+          npm run check:tax
+          npm run check:runtime-config
+          npm run check:pilot
+          for f in public/js/*.js; do node --check "$f"; done
+      - name: Validate Prisma and build TypeScript
+        env:
+          DATABASE_URL: postgresql://onemarket:ci-password@localhost:5432/onemarket?schema=public
+        run: |
+          npx prisma validate
+          npx prisma generate
+          npm run typecheck
+          npm run build
