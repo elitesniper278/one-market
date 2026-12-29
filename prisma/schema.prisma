@@ -281,6 +281,7 @@ model PaymentAttempt {
   provider String @default("flutterwave")
   txRef String @unique
   providerTransactionId String? @unique
+  providerCheckoutId String? @unique
   expectedAmountMinor BigInt
   currency String @db.VarChar(3)
   status PaymentStatus @default(INITIATED)
