@@ -3,10 +3,12 @@ import { randomUUID, timingSafeEqual } from "node:crypto";
 import { z } from "zod";
 import { prisma } from "../db";
 import { requireAuth } from "../security/auth";
+import { darajaIsConfigured, darajaCallbackTokenMatches, darajaSourceIpAllowed, initiateDarajaStkPush } from "../daraja-client";
 
 const router = Router();
 const flwBase = "https://api.flutterwave.com/v3";
-const configured = () => process.env.PAYMENT_PROVIDER === "flutterwave" && Boolean(process.env.FLW_SECRET_KEY && process.env.FLW_SECRET_HASH);
+const flutterwaveConfigured = () => process.env.PAYMENT_PROVIDER === "flutterwave" && Boolean(process.env.FLW_SECRET_KEY && process.env.FLW_SECRET_HASH);
+const configured = () => flutterwaveConfigured() || darajaIsConfigured();
 // Keep all monetary arithmetic in integer minor units; never round through JS Number.
 const money = (minor: bigint) => `${minor / 100n}.${String(minor % 100n).padStart(2,"0")}`;
 function amountToMinor(value: unknown): bigint | null {
@@ -155,15 +157,36 @@ router.post("/checkout", requireAuth, async (req, res, next) => {
     const user = await prisma.user.findUnique({ where: { id: req.session.userId! }, select: { email: true, displayName: true } });
     const order = await prisma.order.findFirst({ where: { id: input.orderId, buyerId: req.session.userId!, status: "PENDING_PAYMENT", provider: null, countryCode: "KE", currency: "KES" }, include: { items: true } });
     if (!order || !user) return res.status(404).json({ error: "payable_order_not_found" });
+    if (process.env.PAYMENT_PROVIDER === "daraja") {
+      if (!darajaIsConfigured()) return res.status(503).json({ error: "daraja_not_configured" });
+      const existing = await prisma.paymentAttempt.findFirst({ where: { orderId: order.id, provider: "daraja", status: { in: ["INITIATED", "PENDING"] } }, orderBy: { createdAt: "desc" } });
+      if (existing) {
+        if (existing.providerCheckoutId) return res.status(200).json({ provider: "daraja", status: "pending", orderId: order.id, reused: true, message: "Check your phone for the M-Pesa prompt." });
+        return res.status(409).json({ error: "checkout_already_initializing" });
+      }
+      const txRef = `OM-${order.id}-${randomUUID()}`;
+      const attempt = await prisma.paymentAttempt.create({ data: { orderId: order.id, provider: "daraja", txRef, expectedAmountMinor: order.subtotalMinor, currency: "KES", status: "INITIATED" } });
+      try {
+        const callbackToken = process.env.DARAJA_CALLBACK_TOKEN!;
+        const callbackUrl = `${process.env.APP_ORIGIN}/api/payments/webhooks/daraja?token=${encodeURIComponent(callbackToken)}`;
+        const pushed = await initiateDarajaStkPush({ orderId: order.id, amountMinor: order.subtotalMinor, phone: String(req.body?.phone || ""), callbackUrl });
+        await prisma.paymentAttempt.update({ where: { id: attempt.id }, data: { providerCheckoutId: pushed.checkoutRequestId, status: "PENDING" } });
+        return res.status(201).json({ provider: "daraja", status: "pending", orderId: order.id, message: pushed.customerMessage || "Check your phone and enter your M-Pesa PIN to approve the payment." });
+      } catch (error) {
+        await prisma.paymentAttempt.updateMany({ where: { id: attempt.id, status: "INITIATED" }, data: { status: "FAILED", failureCode: "daraja_checkout_start_failed" } });
+        throw error;
+      }
+    }
+    if (!flutterwaveConfigured()) return res.status(503).json({ error: "payment_provider_not_configured" });
     // Reuse an existing live checkout attempt instead of creating another payment link
     // for repeated clicks/retries. A pending attempt without a URL needs staff reconciliation.
-    const existingAttempt = await prisma.paymentAttempt.findFirst({where:{orderId:order.id,status:{in:["INITIATED","PENDING"]}},orderBy:{createdAt:"desc"}});
+    const existingAttempt = await prisma.paymentAttempt.findFirst({where:{orderId:order.id,provider:"flutterwave",status:{in:["INITIATED","PENDING"]}},orderBy:{createdAt:"desc"}});
     if(existingAttempt){
       if(existingAttempt.checkoutUrl){res.status(200).json({checkoutUrl:existingAttempt.checkoutUrl,txRef:existingAttempt.txRef,provider:"flutterwave",paymentMethods:["M-Pesa","Cards"],reused:true});return;}
       res.status(409).json({error:"checkout_already_initializing",note:"A payment attempt is already being prepared. Retry shortly or contact support if it remains pending."});return;
     }
     const txRef = `OM-${order.id}-${randomUUID()}`;
-    const attempt = await prisma.paymentAttempt.create({ data: { orderId: order.id, txRef, expectedAmountMinor: order.subtotalMinor, currency: order.currency, status: "INITIATED" } });
+    const attempt = await prisma.paymentAttempt.create({ data: { orderId: order.id, provider: "flutterwave", txRef, expectedAmountMinor: order.subtotalMinor, currency: order.currency, status: "INITIATED" } });
     const response = await flw<any>("/payments", { method: "POST", body: JSON.stringify({
       tx_ref: txRef, amount: money(order.subtotalMinor), currency: "KES",
       redirect_url: `${process.env.APP_ORIGIN}/payment-return.html`,
@@ -190,6 +213,48 @@ router.post("/webhooks/flutterwave", async (req, res) => {
   if (req.body?.event !== "charge.completed" || !data?.id || !data?.tx_ref) return res.status(200).end();
   try { await verifyAndApply(String(data.id), String(data.tx_ref)); return res.status(200).end(); }
   catch (e) { console.error("flutterwave_webhook_processing_failed", { message: "verification_or_database_error" }); return res.status(503).json({error:"webhook_processing_failed"}); }
+});
+
+// Daraja callbacks are accepted only with the unguessable callback token and configured source-IP allowlist.
+// The callback payload is checked against the stored checkout ID and exact expected KES amount.
+router.post("/webhooks/daraja", async (req, res) => {
+  const token = typeof req.query.token === "string" ? req.query.token : "";
+  if (!darajaCallbackTokenMatches(token) || !darajaSourceIpAllowed(req.ip)) return res.status(401).end();
+  const callback = req.body?.Body?.stkCallback;
+  const checkoutId = typeof callback?.CheckoutRequestID === "string" ? callback.CheckoutRequestID : "";
+  if (!checkoutId) return res.status(200).json({ ResultCode: 0, ResultDesc: "Accepted" });
+  try {
+    const attempt = await prisma.paymentAttempt.findFirst({ where: { provider: "daraja", providerCheckoutId: checkoutId }, include: { order: true } });
+    if (!attempt) return res.status(200).json({ ResultCode: 0, ResultDesc: "Accepted" });
+    if (attempt.status === "SUCCESSFUL") return res.status(200).json({ ResultCode: 0, ResultDesc: "Already processed" });
+    const resultCode = Number(callback?.ResultCode);
+    if (resultCode !== 0) {
+      await prisma.paymentAttempt.updateMany({ where: { id: attempt.id, status: { in: ["INITIATED", "PENDING"] } }, data: { status: "FAILED", failureCode: `daraja_result_${Number.isFinite(resultCode) ? resultCode : "unknown"}` } });
+      return res.status(200).json({ ResultCode: 0, ResultDesc: "Accepted" });
+    }
+    const items = Array.isArray(callback?.CallbackMetadata?.Item) ? callback.CallbackMetadata.Item : [];
+    const meta = Object.fromEntries(items.filter((x: any) => x && typeof x.Name === "string").map((x: any) => [x.Name, x.Value]));
+    const paidAmount = Number(meta.Amount);
+    const receipt = typeof meta.MpesaReceiptNumber === "string" ? meta.MpesaReceiptNumber : "";
+    const valid = Number.isSafeInteger(paidAmount) && BigInt(paidAmount) * 100n === attempt.expectedAmountMinor &&
+      attempt.currency === "KES" && /^[A-Z0-9]{8,20}$/.test(receipt);
+    if (!valid) {
+      await prisma.paymentAttempt.updateMany({ where: { id: attempt.id, status: { in: ["INITIATED", "PENDING"] } }, data: { status: "REVIEW_REQUIRED", failureCode: "daraja_callback_amount_or_receipt_mismatch" } });
+      return res.status(200).json({ ResultCode: 0, ResultDesc: "Accepted for review" });
+    }
+    const outcome = await prisma.$transaction(async db => {
+      const claimed = await db.paymentAttempt.updateMany({ where: { id: attempt.id, status: { in: ["INITIATED", "PENDING"] } }, data: { status: "SUCCESSFUL", providerTransactionId: receipt, verifiedAt: new Date() } });
+      if (claimed.count !== 1) return "duplicate";
+      const changed = await db.order.updateMany({ where: { id: attempt.orderId, status: "PENDING_PAYMENT", provider: null, providerPaymentRef: null }, data: { status: "PAID", provider: "daraja", providerPaymentRef: receipt } });
+      if (changed.count === 1) return "applied";
+      await db.paymentAttempt.updateMany({ where: { id: attempt.id, status: "SUCCESSFUL", providerTransactionId: receipt }, data: { status: "REVIEW_REQUIRED", failureCode: "order_already_paid_or_closed" } });
+      return "review";
+    }, { isolationLevel: "Serializable" });
+    return res.status(200).json({ ResultCode: 0, ResultDesc: outcome === "applied" ? "Accepted" : "Accepted for reconciliation" });
+  } catch {
+    console.error("daraja_callback_processing_failed");
+    return res.status(503).json({ error: "callback_processing_failed" });
+  }
 });
 
 // Browser redirect is informational only. A successful-looking query string cannot mark an order paid.
