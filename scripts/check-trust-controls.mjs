@@ -15,6 +15,8 @@ assert.match(workflows,/router\.get\(\"\/seller\/payouts\"/);
 assert.match(workflows,/estimatedPayoutAt:estimate/);
 assert.match(assurance,/\/admin\/complaints\/\:id\/reply/);
 assert.match(assurance,/firstResponseOverdue/);
+assert.match(assurance,/readUInt32BE\(0\) % 10_000\)\.padStart\(4, "0"\)/);
+assert.match(assurance,/z\.string\(\)\.regex\(\/\^\\\\d\{4\}\$\/\)/);
 assert.match(payments,/independent_inspection_required/);
 assert.match(payments,/HIGH_VALUE_INSPECTION_THRESHOLD_KES/);
 assert.match(migration,/CREATE TABLE \"ComplaintMessage\"/);
