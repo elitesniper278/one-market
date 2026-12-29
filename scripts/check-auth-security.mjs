@@ -8,6 +8,7 @@ const marketplace = readFileSync('src/routes/marketplace.ts', 'utf8');
 const payments = readFileSync('src/routes/payments.ts', 'utf8');
 const assurance = readFileSync('src/routes/assurance.ts', 'utf8');
 const producerServices = readFileSync('src/routes/producer-services.ts', 'utf8');
+const messages = readFileSync('src/routes/messages.ts', 'utf8');
 
 // Session fixation: both registration and login must rotate the session ID.
 assert.equal((authRoutes.match(/req\.session\.regenerate\(/g) || []).length, 1,
