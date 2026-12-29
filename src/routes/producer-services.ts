@@ -111,14 +111,16 @@ router.post("/partners/callback", async(req,res,next) => { try {
  if(partner.kind==="CARRIER"){
   const status=z.enum(["QUOTED","BOOKED","IN_TRANSIT","DELIVERED","CANCELLED","FAILED"]).parse(input.status);
   if(["BOOKED","IN_TRANSIT","DELIVERED"].includes(status)&&!input.trackingReference&&!input.partnerReference)return res.status(400).json({error:"carrier_reference_required"});
-  const updated=await prisma.freightRequest.updateMany({where:{id:input.requestId,partnerId:partner.id,status:{notIn:["CANCELLED","FAILED","DELIVERED"]}},data:{status,carrierName:input.carrierName,vehicleType:input.vehicleType,quotedCostMinor:input.quotedCostMinor===undefined?undefined:BigInt(input.quotedCostMinor),trackingReference:input.trackingReference,proofReference:input.proofReference,partnerReference:input.partnerReference}});
-  if(!updated.count)return res.status(404).json({error:"assigned_freight_request_not_found_or_closed"});
+  const carrierTransitions:Record<string,string[]>={QUOTED:["REQUESTED"],BOOKED:["REQUESTED","QUOTED"],IN_TRANSIT:["BOOKED"],DELIVERED:["IN_TRANSIT"],CANCELLED:["REQUESTED","QUOTED","BOOKED","IN_TRANSIT"],FAILED:["REQUESTED","QUOTED","BOOKED","IN_TRANSIT"]};
+  const updated=await prisma.freightRequest.updateMany({where:{id:input.requestId,partnerId:partner.id,status:{in:carrierTransitions[status]}},data:{status,carrierName:input.carrierName,vehicleType:input.vehicleType,quotedCostMinor:input.quotedCostMinor===undefined?undefined:BigInt(input.quotedCostMinor),trackingReference:input.trackingReference,proofReference:input.proofReference,partnerReference:input.partnerReference}});
+  if(!updated.count)return res.status(409).json({error:"freight_status_transition_not_allowed_or_job_not_assigned"});
   return res.json({updated:true,status});
  }
  const status=z.enum(["ACCEPTED","SCHEDULED","IN_PROGRESS","PASSED","FAILED","CANCELLED"]).parse(input.status);
  if(["PASSED","FAILED"].includes(status)&&(!input.findings||!input.reportReference))return res.status(400).json({error:"inspection_findings_and_report_required"});
- const updated=await prisma.qualityInspection.updateMany({where:{id:input.requestId,partnerId:partner.id,status:{notIn:["CANCELLED","PASSED","FAILED"]}},data:{status,inspectorName:input.inspectorName,inspectorOrganization:input.inspectorOrganization,scheduledAt:input.scheduledAt?new Date(input.scheduledAt):undefined,findings:input.findings,reportReference:input.reportReference,completedAt:["PASSED","FAILED"].includes(status)?new Date():undefined,partnerReference:input.partnerReference}});
- if(!updated.count)return res.status(404).json({error:"assigned_inspection_not_found_or_closed"});
+ const inspectionTransitions:Record<string,string[]>={ACCEPTED:["REQUESTED"],SCHEDULED:["ACCEPTED"],IN_PROGRESS:["ACCEPTED","SCHEDULED"],PASSED:["IN_PROGRESS"],FAILED:["IN_PROGRESS"],CANCELLED:["REQUESTED","ACCEPTED","SCHEDULED"]};
+ const updated=await prisma.qualityInspection.updateMany({where:{id:input.requestId,partnerId:partner.id,status:{in:inspectionTransitions[status]}},data:{status,inspectorName:input.inspectorName,inspectorOrganization:input.inspectorOrganization,scheduledAt:input.scheduledAt?new Date(input.scheduledAt):undefined,findings:input.findings,reportReference:input.reportReference,completedAt:["PASSED","FAILED"].includes(status)?new Date():undefined,partnerReference:input.partnerReference}});
+ if(!updated.count)return res.status(409).json({error:"inspection_status_transition_not_allowed_or_job_not_assigned"});
  return res.json({updated:true,status});
 } catch(e){next(e);} });
 
