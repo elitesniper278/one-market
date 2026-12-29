@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#101a15"><title>Messages · ONE MARKET</title>
+<style>
+:root{color-scheme:dark;--bg:#101a15;--panel:#17251e;--line:#304238;--text:#edf5ef;--muted:#a6b7ac;--accent:#c8ed69;--green:#176b4b}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 Inter,system-ui,sans-serif}
+header{padding:16px max(20px,calc((100vw - 1100px)/2));border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:16px}
+a{color:var(--accent);text-decoration:none}.brand{font-weight:900;font-size:20px;color:var(--text)}.wrap{max-width:1100px;margin:28px auto;padding:0 20px}
+h1{margin:0 0 6px;font-size:30px}.muted{color:var(--muted)}.notice{padding:12px 14px;background:#342b18;border:1px solid #6c592b;border-radius:12px;margin:16px 0}
+.layout{display:grid;grid-template-columns:320px 1fr;gap:16px;margin-top:20px}.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.panel-head{padding:14px 16px;border-bottom:1px solid var(--line);font-weight:800;display:flex;justify-content:space-between;gap:10px}
+#conversationList{padding:8px;max-height:620px;overflow:auto}.conversation{display:block;width:100%;text-align:left;padding:13px;border:0;border-radius:10px;background:transparent;color:var(--text);cursor:pointer}.conversation[aria-current=true],.conversation:hover{background:#26382e}.conversation small{display:block;color:var(--muted);margin-top:4px}
+#thread{height:480px;overflow:auto;padding:18px;display:flex;flex-direction:column;gap:10px}.bubble{max-width:82%;padding:10px 13px;border-radius:14px;background:#26382e;overflow-wrap:anywhere}.bubble.mine{align-self:flex-end;background:#234b38}.bubble small{display:block;color:#c1d1c6;font-size:11px;margin-top:4px}
+.composer{display:flex;gap:10px;padding:14px;border-top:1px solid var(--line)}textarea,input{width:100%;background:#0e1712;color:var(--text);border:1px solid var(--line);border-radius:10px;padding:11px;font:inherit}textarea{resize:vertical;min-height:48px;max-height:140px}.composer button,button.primary{border:0;border-radius:10px;padding:11px 16px;background:var(--accent);color:#152018;font-weight:800;cursor:pointer}
+.start{padding:14px;border-top:1px solid var(--line);display:grid;gap:8px}.start button,.secondary{background:#26382e;color:var(--text);border:1px solid var(--line);border-radius:9px;padding:10px;cursor:pointer}
+#empty{padding:26px;color:var(--muted)}button:disabled{opacity:.45;cursor:not-allowed}
+@media(max-width:720px){.layout{grid-template-columns:1fr}#conversationList{max-height:240px}#thread{height:380px}}
+</style>
+</head>
+<body>
+<header><a class="brand" href="/">ONE MARKET</a><nav><a href="/marketplace.html">Marketplace</a> · <a href="/">Home</a></nav></header>
+<main class="wrap">
+<h1>Order messages</h1><p class="muted">Private text conversations between a buyer and seller, linked to an eligible order. Contact opens after payment or seller acceptance.</p>
+<div id="notice" class="notice" role="status" hidden></div>
+<div class="layout">
+<section class="panel" aria-label="Conversations">
+<div class="panel-head"><span>Your conversations</span><button class="secondary" id="refresh" type="button">Refresh</button></div>
+<div id="conversationList"><p id="empty">Loading conversations…</p></div>
+<div class="start"><label for="orderId">Start from an eligible order ID</label><input id="orderId" maxlength="100" placeholder="Paste order ID"><button id="startConversation" type="button">Open order conversation</button></div>
+</section>
+<section class="panel" aria-label="Message thread">
+<div class="panel-head"><span id="threadTitle">Select a conversation</span><span class="muted" id="orderStatus"></span></div>
+<div id="thread" aria-live="polite"><div id="threadEmpty" class="muted">Choose a conversation on the left to read messages.</div></div>
+<form class="composer" id="sendForm"><textarea id="messageBody" maxlength="4000" placeholder="Write a message…" aria-label="Message" disabled required></textarea><button id="send" type="submit" disabled>Send</button></form>
+</section>
+</div>
+<p class="muted" style="margin-top:18px;font-size:13px">Keep payments and passwords out of messages. This version supports text only; voice calls, attachments and live chat are not enabled.</p>
+</main>
+<script src="/js/security.js" defer></script><script src="/js/messages.js" defer></script>
+</body></html>
