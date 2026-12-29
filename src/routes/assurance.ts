@@ -19,7 +19,7 @@ router.get("/orders/:id/delivery-code", requireAuth, async (req, res, next) => {
 } catch (e) { next(e); } });
 
 router.post("/orders/:id/redeem-code", requireAuth, guesses, async (req, res, next) => { try {
-  const { code } = z.object({ code: z.string().regex(/^\d{6}$/) }).strict().parse(req.body);
+  const { code } = z.object({ code: z.string().regex(/^\d{4}$/) }).strict().parse(req.body);
   const order = await prisma.order.findFirst({ where: { id: String(req.params.id), seller: { userId: req.session.userId! }, status: { in: ["IN_FULFILMENT", "DELIVERED"] }, refundRequests: { none: refundBlocks } } });
   if (!order || code !== codeFor(order.id)) return res.status(409).json({ error: "code_or_order_not_accepted" });
   const now = new Date();
