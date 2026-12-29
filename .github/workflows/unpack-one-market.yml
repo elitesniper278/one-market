@@ -22,6 +22,10 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: one-market-source-check-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   unpack-and-verify:
     runs-on: ubuntu-latest
