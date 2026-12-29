@@ -47,6 +47,10 @@ jobs:
               raise SystemExit("Archive does not contain the expected ONE MARKET project.")
 
           for item in source.iterdir():
+              # The GitHub App cannot modify workflow files; keep repository workflows untouched.
+              if item.name == ".github":
+                  print("Skipping bundled .github directory to preserve repository workflow permissions.")
+                  continue
               target = Path(item.name)
               if item.is_dir():
                   if target.exists() and not target.is_dir():
@@ -55,15 +59,19 @@ jobs:
               else:
                   shutil.copy2(item, target)
 
-          print("ONE MARKET source extracted successfully.")
+          print("ONE MARKET application source extracted successfully.")
           PY
-      - name: Commit extracted source
+      - name: Commit extracted application source
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A
-          git commit -m "Extract ONE MARKET project source"
-          git push
+          if git diff --cached --quiet; then
+            echo "No application source changes to commit."
+          else
+            git commit -m "Extract ONE MARKET application source"
+            git push
+          fi
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
