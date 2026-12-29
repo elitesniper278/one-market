@@ -7,7 +7,7 @@ This package integrates the ONE MARKET storefront, Kenya M-Pesa/card checkout fo
 ## Stack
 - Node.js 22+, TypeScript, Express 5
 - PostgreSQL + Prisma
-- Redis-backed sessions
+- PostgreSQL-backed browser sessions; Redis is an expendable rate-limit cache
 - Argon2id password hashing, Helmet, Zod validation, rate limiting
 
 ## Local setup
@@ -54,6 +54,17 @@ There is intentionally no public admin-registration endpoint. After the first tr
 UPDATE "User" SET role = 'ADMIN' WHERE email = 'YOUR_VERIFIED_ADMIN_EMAIL';
 ```
 Do not expose database credentials, use a shared admin account, or promote users based only on a browser request. Use MFA/SSO and least-privilege admin roles before production.
+
+## Current operational status (29 December 2026)
+
+- Public demo: https://one-market-kenya-demo-20261229.onrender.com
+- Build and configured source/security checks have passed in the latest recorded CI run. Live readiness and PostgreSQL session persistence smoke tests have passed.
+- Live smoke tests do not create customer/seller accounts or exercise a real authenticated purchase, payment, delivery, refund or admin decision. Those require dedicated test accounts and provider sandbox access.
+- Payments remain disabled. The code contains an inactive Flutterwave hosted-checkout adapter for M-Pesa/card channels; it is not a native Safaricom Daraja integration, and neither M-Pesa nor cards have passed a live sandbox test.
+- Browser sessions persist in PostgreSQL. Redis is used for rate-limit counters only; those counters can reset when the free cache restarts.
+- Seller/order/dispute/admin APIs and inspection/freight/notification/USSD workflow foundations exist, but real partner execution is not enabled. SMS needs Africa's Talking credentials; WhatsApp needs a contracted Business API gateway; freight and inspections need real partners; USSD needs a carrier/aggregator connection and secured callback configuration.
+- Render is on the free plan and may sleep after inactivity. Always-on service requires a paid plan; no paid resources have been created.
+- Kenya country gate and legal/payment approvals remain closed. Do not accept real orders or money until approvals, independent security review and full end-to-end tests are complete.
 
 ## Payment and payout limitations
 - Configure `PAYMENT_PROVIDER=flutterwave`, `FLW_SECRET_KEY`, and `FLW_SECRET_HASH` only after the merchant account and payment channels are approved. Never put secret keys in browser code.
