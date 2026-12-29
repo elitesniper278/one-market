@@ -5,9 +5,9 @@ import helmet from "helmet";
 import cors from "cors";
 import session from "express-session";
 import Redis from "ioredis";
-import { RedisStore } from "connect-redis";
 import { createHash } from "node:crypto";
 import { prisma } from "./db";
+import { PrismaSessionStore } from "./prisma-session-store";
 import authRoutes from "./routes/auth";
 import marketplaceRoutes from "./routes/marketplace";
 import paymentRoutes from "./routes/payments";
@@ -44,7 +44,7 @@ app.use(helmet({
 app.use(cors({origin,credentials:true,methods:["GET","POST","PATCH","DELETE"],allowedHeaders:["Content-Type","X-CSRF-Token"]}));
 app.use(express.urlencoded({extended:false,limit:"16kb"}));
 app.use(express.json({limit:"32kb",type:"application/json"}));
-app.use(session({name:"om.sid",secret:process.env.SESSION_SECRET,resave:false,saveUninitialized:false,store:new RedisStore({client:redis,prefix:"om:sess:"}),cookie:{httpOnly:true,secure:production,sameSite:"lax",maxAge:1000*60*60*8,path:"/"}}));
+app.use(session({name:"om.sid",secret:process.env.SESSION_SECRET,resave:false,saveUninitialized:false,store:new PrismaSessionStore(),cookie:{httpOnly:true,secure:production,sameSite:"lax",maxAge:1000*60*60*8,path:"/"}}));
 // Session-bound synchronizer token for browser mutations. The token is never stored in a cookie.
 app.get("/api/security/csrf",(req,res,next)=>{
   if(!req.session.csrfToken) req.session.csrfToken=randomBytes(32).toString("hex");
@@ -59,7 +59,7 @@ app.use("/api",(req,res,next)=>{
   if(!expected||a.length!==b.length||!timingSafeEqual(a,b)) return res.status(403).json({error:"csrf_validation_failed"});
   next();
 });
-// Redis-backed rate limits are shared across replicas. Fail closed if Redis is unavailable.
+// Redis is an expendable shared rate-limit cache only; browser sessions are durable in PostgreSQL.
 function redisRateLimit(limit: number, windowMs: number, skip?: (req: express.Request) => boolean) {
   return async (req: express.Request, res: express.Response, next: express.NextFunction) => {
     if (skip?.(req)) return next();
@@ -113,7 +113,7 @@ app.get("/api/health/live",(_req,res)=>res.json({ok:true,service:"one-market-api
 app.get("/api/health/ready",async(_req,res)=>{
   try { await prisma.$queryRaw`SELECT 1`; const pong = await redis.ping();
     if (pong !== "PONG") throw new Error("redis_not_ready");
-    return res.json({ok:true,service:"one-market-api",dependencies:{database:"ready",redis:"ready"}});
+    return res.json({ok:true,service:"one-market-api",dependencies:{database:"ready",sessions:"postgresql",rateLimitCache:"redis-ready"}});
   } catch { return res.status(503).json({ok:false,service:"one-market-api",error:"dependency_not_ready"}); }
 });
 // Backward-compatible liveness endpoint; use /ready for deployment readiness checks.
