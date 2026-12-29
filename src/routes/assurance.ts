@@ -49,12 +49,14 @@ router.post("/admin/reviews/:id/decision", ...staff, async (req, res, next) => {
 
 router.get("/admin/weekly-summary", ...owner, async (_req, res, next) => { try {
   const since = new Date(Date.now() - 7 * 864e5);
-  const [sales, complaints, disputes] = await Promise.all([
-    prisma.order.groupBy({ by: ["currency"], where: { status: "COMPLETED", buyerConfirmedAt: { gte: since } }, _count: true, _sum: { subtotalMinor: true, commissionMinor: true } }),
+  const [sales, pilotCompleted, complaints, disputes] = await Promise.all([
+    // Pilot orders never collect money; exclude them from turnover and commission reporting.
+    prisma.order.groupBy({ by: ["currency"], where: { status: "COMPLETED", provider: { in: ["flutterwave", "daraja"] }, buyerConfirmedAt: { gte: since } }, _count: true, _sum: { subtotalMinor: true, commissionMinor: true } }),
+    prisma.order.count({ where: { status: "COMPLETED", provider: "PILOT_NO_PAYMENT", buyerConfirmedAt: { gte: since } } }),
     prisma.complaint.count({ where: { createdAt: { gte: since } } }),
     prisma.dispute.count({ where: { createdAt: { gte: since } } })
   ]);
-  res.json({ since, complaints, disputes, sales: sales.map(s => ({ currency: s.currency, completed: s._count, totalMinor: String(s._sum.subtotalMinor ?? 0), commissionMinor: String(s._sum.commissionMinor ?? 0) })) });
+  res.json({ since, complaints, disputes, pilotCompleted, sales: sales.map(s => ({ currency: s.currency, completed: s._count, totalMinor: String(s._sum.subtotalMinor ?? 0), commissionMinor: String(s._sum.commissionMinor ?? 0) })) });
 } catch (e) { next(e); } });
 
 router.get("/admin/money", ...owner, async (_req, res, next) => { try {
