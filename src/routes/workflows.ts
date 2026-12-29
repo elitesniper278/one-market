@@ -77,6 +77,25 @@ router.post("/buyer/orders/:id/cancel-pilot",requireAuth,async(req,res,next)=>{t
   res.json({orderId:order.id,status:"CANCELLED",message:"Pilot order request cancelled; no payment was taken."});
 }catch(e:any){if(e?.message==="pilot_order_state_changed")return res.status(409).json({error:"pilot_order_state_changed"});next(e);}});
 
+// Paid orders may be cancelled before dispatch. The order is closed and stock restored atomically;
+ // the provider refund is only requested here and must still be executed/reconciled by operations.
+router.post("/buyer/orders/:id/cancel-paid",requireAuth,async(req,res,next)=>{try{
+  const order=await prisma.order.findFirst({where:{id:String(req.params.id),buyerId:req.session.userId,provider:{in:["flutterwave","daraja"]},status:{in:["PAID","ACCEPTED"]}},select:{id:true,status:true,subtotalMinor:true}});
+  if(!order)return res.status(409).json({error:"paid_order_not_cancellable_before_dispatch"});
+  const result=await prisma.$transaction(async db=>{
+    const active=await db.refundRequest.count({where:{orderId:order.id,status:{in:["REQUESTED","UNDER_REVIEW","APPROVED","PROCESSING","SUCCEEDED"]}}});
+    if(active)throw new Error("refund_already_open");
+    const changed=await db.order.updateMany({where:{id:order.id,buyerId:req.session.userId,status:order.status,provider:{in:["flutterwave","daraja"]}},data:{status:"CANCELLED"}});
+    if(changed.count!==1)throw new Error("paid_order_state_changed");
+    const items=await db.orderItem.findMany({where:{orderId:order.id},select:{listingId:true,quantity:true}});
+    for(const item of items)await db.listing.update({where:{id:item.listingId},data:{stock:{increment:item.quantity}}});
+    const refund=await db.refundRequest.create({data:{orderId:order.id,requestedById:req.session.userId!,amountMinor:order.subtotalMinor,reason:"Buyer cancelled the order before dispatch. Full provider refund requested."}});
+    await db.auditEvent.create({data:{actorId:req.session.userId,action:"paid_order_cancelled_before_dispatch",targetType:"Order",targetId:order.id,metadata:{refundRequestId:refund.id,amountMinor:String(order.subtotalMinor)}}});
+    return refund;
+  },{isolationLevel:"Serializable"});
+  res.json({orderId:order.id,status:"CANCELLED",refundRequestId:result.id,refundStatus:result.status,providerActionRequired:true,message:"Order cancelled before dispatch and stock restored. The refund is requested, not yet paid; operations must process it through the payment provider."});
+}catch(e:any){if(e?.message==="refund_already_open")return res.status(409).json({error:"refund_already_open"});if(e?.message==="paid_order_state_changed")return res.status(409).json({error:"paid_order_state_changed"});next(e);}});
+ 
 router.post("/buyer/orders/:id/confirm",requireAuth,async(req,res,next)=>{try{
   const order=await prisma.order.findFirst({where:{id:String(req.params.id),buyerId:req.session.userId,status:"DELIVERED"},select:{id:true}});
   if(!order)return res.status(404).json({error:"delivered_order_not_found"});
