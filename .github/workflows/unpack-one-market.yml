@@ -10,6 +10,7 @@ on:
       - 'package.json'
       - 'package-lock.json'
       - 'tsconfig.json'
+      - '.github/workflows/**'
 
 permissions:
   contents: write
@@ -23,6 +24,7 @@ jobs:
         with:
           persist-credentials: true
       - name: Safely unpack project into repository root
+        if: github.event_name == 'workflow_dispatch'
         shell: bash
         run: |
           python3 - <<'PY'
@@ -70,6 +72,7 @@ jobs:
           print("ONE MARKET application source extracted successfully.")
           PY
       - name: Commit extracted application source
+        if: github.event_name == 'workflow_dispatch'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -85,7 +88,7 @@ jobs:
         with:
           node-version: 22
       - name: Install dependencies
-        run: npm install --no-fund
+        run: npm ci --no-fund
       - name: Preserve reproducible dependency lockfile and inspect advisories
         shell: bash
         run: |
