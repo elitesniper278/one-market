@@ -1,7 +1,6 @@
 import { createHash, timingSafeEqual } from "node:crypto";
 
 const sandboxBase = "https://sandbox.safaricom.co.ke";
-const productionBase = "https://api.safaricom.co.ke";
 
 export function normalizeKenyanPhone(value: string): string {
   const digits = value.replace(/[^0-9]/g, "");
