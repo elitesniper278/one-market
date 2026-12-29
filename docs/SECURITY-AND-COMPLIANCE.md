@@ -2,7 +2,7 @@
 
 ## What this starter includes
 - Existing ONE MARKET HTML prototype served as the initial UI.
-- TypeScript/Express API, PostgreSQL/Prisma data model, Redis-backed server sessions.
+- TypeScript/Express API and PostgreSQL/Prisma data model; browser sessions persist in PostgreSQL, while Redis is used only as an expendable rate-limit cache.
 - Argon2id password hashing, session rotation at login/registration, HttpOnly cookies, production Secure cookies.
 - Request size limits, strict Zod input schemas, rate limiting, Helmet headers, restricted CORS, origin checks, non-leaking error responses.
 - Role and seller-verification middleware foundations.
