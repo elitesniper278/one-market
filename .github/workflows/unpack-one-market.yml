@@ -88,6 +88,7 @@ jobs:
           npm run check:tax
           npm run check:runtime-config
           npm run check:pilot
+          npm run check:session-store
           for f in public/js/*.js; do node --check "$f"; done
       - name: Validate Prisma and build TypeScript
         env:
