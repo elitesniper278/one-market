@@ -52,7 +52,7 @@ app.get("/api/security/csrf",(req,res,next)=>{
   if(!req.session.csrfToken) req.session.csrfToken=randomBytes(32).toString("hex");
   req.session.save(err=>{if(err)return next(err);res.setHeader("Cache-Control","no-store");res.json({csrfToken:req.session.csrfToken});});
 });
-const csrfExemptPaths=new Set(["/payments/webhooks/flutterwave","/payments/webhooks/daraja","/producer-services/ussd/callback"]);
+const csrfExemptPaths=new Set(["/payments/webhooks/flutterwave","/payments/webhooks/daraja","/producer-services/ussd/callback","/producer-services/partners/callback"]);
 app.use("/api",(req,res,next)=>{
   if(!["POST","PATCH","PUT","DELETE"].includes(req.method)||csrfExemptPaths.has(req.path)) return next();
   const supplied=req.get("x-csrf-token")||"";
@@ -110,7 +110,7 @@ app.use("/api/auth/login", async (req, res, next) => {
 });
 app.use("/api/auth", redisRateLimit(120, 15*60*1000, req=>req.path==="/me"));
 // Origin check for state-changing browser requests; cookie sessions are not accepted cross-origin.
-app.use("/api",(req,res,next)=>{if(["POST","PATCH","PUT","DELETE"].includes(req.method)){const reqOrigin=req.get("origin");if(req.path==="/payments/webhooks/flutterwave" || req.path==="/payments/webhooks/daraja" || req.path==="/producer-services/ussd/callback") return next(); if(reqOrigin!==origin)return res.status(403).json({error:"origin_not_allowed"});}next();});
+app.use("/api",(req,res,next)=>{if(["POST","PATCH","PUT","DELETE"].includes(req.method)){const reqOrigin=req.get("origin");if(req.path==="/payments/webhooks/flutterwave" || req.path==="/payments/webhooks/daraja" || req.path==="/producer-services/ussd/callback" || req.path==="/producer-services/partners/callback") return next(); if(reqOrigin!==origin)return res.status(403).json({error:"origin_not_allowed"});}next();});
 app.get("/api/health/live",(_req,res)=>res.json({ok:true,service:"one-market-api"}));
 app.get("/api/health/ready",async(_req,res)=>{
   try { await prisma.$queryRaw`SELECT 1`; const pong = await redis.ping();
