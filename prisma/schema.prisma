@@ -1,80 +1,16 @@
-generator client {
-  provider = "prisma-client-js"
-}
-datasource db {
-  provider = "postgresql"
-  url      = env("DATABASE_URL")
-}
+generator client { provider = "prisma-client-js" }
+datasource db { provider = "postgresql" url = env("DATABASE_URL") }
 
-enum AccountRole {
-  CUSTOMER
-  SELLER
-  MODERATOR
-  ADMIN
-}
-enum SellerKind {
-  INDIVIDUAL
-  BUSINESS
-}
-enum SellerStatus {
-  APPLICANT
-  VERIFIED_INDIVIDUAL
-  VERIFIED_BUSINESS
-  TRUSTED
-  SUSPENDED
-}
-enum CountryStatus {
-  DISABLED
-  REVIEW_REQUIRED
-  APPROVED
-  SUSPENDED
-}
-enum ListingStatus {
-  DRAFT
-  PENDING_REVIEW
-  ACTIVE
-  REJECTED
-  SUSPENDED
-}
-enum OrderStatus {
-  PENDING_PAYMENT
-  PAID
-  ACCEPTED
-  IN_FULFILMENT
-  DELIVERED
-  DISPUTED
-  COMPLETED
-  CANCELLED
-  REFUNDED
-}
-enum ReviewStatus {
-  PENDING
-  PUBLISHED
-  REJECTED
-  REMOVED
-}
-enum DisputeStatus {
-  OPEN
-  UNDER_REVIEW
-  RESOLVED_REFUND
-  RESOLVED_RELEASE
-  CLOSED
-}
-enum ComplaintStatus {
-  OPEN
-  TRIAGED
-  IN_PROGRESS
-  RESOLVED
-  CLOSED
-}
-enum PaymentStatus {
-  INITIATED
-  PENDING
-  SUCCESSFUL
-  FAILED
-  REVIEW_REQUIRED
-  REFUNDED
-}
+enum AccountRole { CUSTOMER SELLER MODERATOR ADMIN }
+enum SellerKind { INDIVIDUAL BUSINESS }
+enum SellerStatus { APPLICANT VERIFIED_INDIVIDUAL VERIFIED_BUSINESS TRUSTED SUSPENDED }
+enum CountryStatus { DISABLED REVIEW_REQUIRED APPROVED SUSPENDED }
+enum ListingStatus { DRAFT PENDING_REVIEW ACTIVE REJECTED SUSPENDED }
+enum OrderStatus { PENDING_PAYMENT PAID ACCEPTED IN_FULFILMENT DELIVERED DISPUTED COMPLETED CANCELLED REFUNDED }
+enum ReviewStatus { PENDING PUBLISHED REJECTED REMOVED }
+enum DisputeStatus { OPEN UNDER_REVIEW RESOLVED_REFUND RESOLVED_RELEASE CLOSED }
+enum ComplaintStatus { OPEN TRIAGED IN_PROGRESS RESOLVED CLOSED }
+enum PaymentStatus { INITIATED PENDING SUCCESSFUL FAILED REVIEW_REQUIRED REFUNDED }
 
 model User {
   id String @id @default(cuid())
@@ -291,46 +227,12 @@ model PaymentAttempt {
   @@index([orderId, status])
 }
 
-enum VerificationDecision {
-  APPROVED
-  REJECTED
-}
-enum DeliveryStatus {
-  PENDING
-  IN_TRANSIT
-  DELIVERED
-  FAILED
-}
-enum PayoutStatus {
-  REQUESTED
-  UNDER_REVIEW
-  APPROVED
-  PROCESSING
-  PAID
-  REJECTED
-  FAILED
-}
-enum RefundStatus {
-  REQUESTED
-  UNDER_REVIEW
-  APPROVED
-  PROCESSING
-  SUCCEEDED
-  REJECTED
-  FAILED
-}
-enum RiskSeverity {
-  LOW
-  MEDIUM
-  HIGH
-  CRITICAL
-}
-enum RiskStatus {
-  OPEN
-  REVIEWING
-  CLEARED
-  ACTIONED
-}
+enum VerificationDecision { APPROVED REJECTED }
+enum DeliveryStatus { PENDING IN_TRANSIT DELIVERED FAILED }
+enum PayoutStatus { REQUESTED UNDER_REVIEW APPROVED PROCESSING PAID REJECTED FAILED }
+enum RefundStatus { REQUESTED UNDER_REVIEW APPROVED PROCESSING SUCCEEDED REJECTED FAILED }
+enum RiskSeverity { LOW MEDIUM HIGH CRITICAL }
+enum RiskStatus { OPEN REVIEWING CLEARED ACTIONED }
 
 model SellerVerification {
   id String @id @default(cuid())
@@ -458,30 +360,9 @@ model SupplierInquiry {
 
 
 // Operational records: these do not imply that a third-party provider has accepted a job.
-enum InspectionStatus {
-  REQUESTED
-  ACCEPTED
-  SCHEDULED
-  IN_PROGRESS
-  PASSED
-  FAILED
-  CANCELLED
-}
-enum FreightStatus {
-  REQUESTED
-  QUOTED
-  BOOKED
-  IN_TRANSIT
-  DELIVERED
-  CANCELLED
-  FAILED
-}
-enum NotificationStatus {
-  QUEUED
-  PROCESSING
-  SENT
-  FAILED
-}
+enum InspectionStatus { REQUESTED ACCEPTED SCHEDULED IN_PROGRESS PASSED FAILED CANCELLED }
+enum FreightStatus { REQUESTED QUOTED BOOKED IN_TRANSIT DELIVERED CANCELLED FAILED }
+enum NotificationStatus { QUEUED PROCESSING SENT FAILED }
 
 model QualityInspection {
   id String @id @default(cuid())
@@ -580,12 +461,7 @@ model UssdSession {
 
 
 // Temporary stock commitments. A reservation is not a delivery or quality guarantee.
-enum SupplyReservationStatus {
-  ACTIVE
-  RELEASED
-  EXPIRED
-  FULFILLED
-}
+enum SupplyReservationStatus { ACTIVE RELEASED EXPIRED FULFILLED }
 model SupplyReservation {
   id String @id @default(cuid())
   listingId String
