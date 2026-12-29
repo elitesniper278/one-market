@@ -4,7 +4,7 @@ const schema=fs.readFileSync("prisma/schema.prisma","utf8");
 const workflows=fs.readFileSync("src/routes/workflows.ts","utf8");
 const assurance=fs.readFileSync("src/routes/assurance.ts","utf8");
 const payments=fs.readFileSync("src/routes/payments.ts","utf8");
-const migration=fs.readFileSync("prisma/migrations/20261228150000_trust_payout_sla/migration.sql","utf8");
+const migration=fs.readFileSync("prisma/migrations/20261221000000_initial_schema/migration.sql","utf8");
 const html=fs.readFileSync("public/index.html","utf8");
 assert.match(schema,/model ComplaintMessage/);
 assert.match(schema,/firstResponseDueAt DateTime/);
