@@ -27,3 +27,26 @@ if (!first.csrfToken || !sessionCookie) throw new Error("CSRF/session cookie was
 const second = await (await request("/api/security/csrf", { headers: { Cookie: sessionCookie } })).json();
 if (second.csrfToken !== first.csrfToken) throw new Error("Session did not persist between requests");
 console.log("PASS PostgreSQL-backed anonymous session persists across requests");
+
+const protectedChecks = [
+  ["seller onboarding", "POST", "/api/marketplace/seller/apply"],
+  ["product listing", "POST", "/api/marketplace/listings"],
+  ["order creation", "POST", "/api/payments/orders/request"],
+  ["delivery-code access", "GET", "/api/assurance/orders/smoke-test/delivery-code"],
+  ["admin controls", "GET", "/api/assurance/admin/weekly-summary"]
+];
+for (const [label, method, path] of protectedChecks) {
+  const response = await fetch(base + path, {
+    method,
+    headers: {
+      Cookie: sessionCookie,
+      Origin: base,
+      "Content-Type": "application/json",
+      ...(method === "POST" ? { "X-CSRF-Token": first.csrfToken } : {})
+    },
+    ...(method === "POST" ? { body: "{}" } : {}),
+    signal: AbortSignal.timeout(30000)
+  });
+  if (response.status !== 401) throw new Error(`${label} should reject unauthenticated access; got HTTP ${response.status}`);
+  console.log(`PASS unauthenticated ${label} is rejected`);
+}
