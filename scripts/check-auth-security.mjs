@@ -46,3 +46,8 @@ assert.match(marketplace, /where:\{buyerId:req\.session\.userId!/);
 assert.match(payments, /buyerId: req\.session\.userId!/);
 assert.match(assurance, /seller: \{ userId: req\.session\.userId! \}/);
 console.log('Auth security source checks passed: session rotation at login, generic registration response, live identity/role lookup, CSRF + Origin gates, owner-only money actions and principal-scoped resource access.');
+
+assert.match(authRoutes, /router\.post\("\/password\/change",requireAuth/);
+assert.match(authRoutes, /current_password_invalid/);
+assert.match(authRoutes, /req\.session\.regenerate/);
+assert.match(authRoutes, /account_password_changed/);
