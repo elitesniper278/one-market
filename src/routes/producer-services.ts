@@ -41,11 +41,13 @@ async function sendProviderNotification(channel: string, to: string, message: st
    let templateMap:any={};
    try{templateMap=JSON.parse(process.env.WHATSAPP_TEMPLATE_MAP||"{}")}catch{throw new Error("whatsapp_template_map_invalid")};
    const approvedTemplate=String(templateMap[template]||"");
+   const language=process.env.WHATSAPP_TEMPLATE_LANGUAGE||"";
    if(!/^[a-z0-9_]{2,512}$/.test(approvedTemplate)) throw new Error("whatsapp_approved_template_missing");
+   if(!/^[a-z]{2,3}(_[A-Z]{2})?$/.test(language)) throw new Error("whatsapp_template_language_required");
    const response=await fetch(`https://graph.facebook.com/${version}/${phoneNumberId}/messages`,{
     method:"POST",
     headers:{Authorization:`Bearer ${token}`,"Content-Type":"application/json"},
-    body:JSON.stringify({messaging_product:"whatsapp",recipient_type:"individual",to:phoneE164(to).replace("+",""),type:"template",template:{name:approvedTemplate,language:{code:process.env.WHATSAPP_TEMPLATE_LANGUAGE||"en"},components:[{type:"body",parameters:[{type:"text",text:message.slice(0,1024)}]}]}}),
+    body:JSON.stringify({messaging_product:"whatsapp",recipient_type:"individual",to:phoneE164(to).replace("+",""),type:"template",template:{name:approvedTemplate,language:{code:language},components:[{type:"body",parameters:[{type:"text",text:message.slice(0,1024)}]}]}}),
     signal:AbortSignal.timeout(15000)
    });
    const text=await response.text(); if(!response.ok) throw new Error(`whatsapp_meta_http_${response.status}`);
