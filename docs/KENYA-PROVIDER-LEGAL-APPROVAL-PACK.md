@@ -52,6 +52,12 @@ The current code includes a server-side V3 refund endpoint and read-only settlem
 
 Do not treat a global provider's presence in Kenya, a website, or an API key as proof of local regulatory approval for the proposed funds flow.
 
+### Additional Paystack contract gate
+
+Paystack's published Kenya merchant terms state that the merchant must not act as a payment service provider or provide payment aggregation services. Because ONE MARKET is a multi-seller marketplace, this clause needs a written interpretation from Paystack's Kenya team before relying on Paystack for the marketplace flow. Obtain written confirmation that the proposed seller onboarding, checkout, split settlement and platform fee model is permitted under the exact merchant agreement. Do not infer marketplace approval from the fact that M-Pesa and cards are technically available.
+
+Official terms: https://paystack.com/ke/terms
+
 ## 2. Kenya payments law — counsel sign-off required
 
 The National Payment System Act, 2011 and National Payment System Regulations, 2014 regulate payment systems and payment service providers. CBK describes PSPs broadly to include persons that send, receive, store or process payments through electronic systems. The Regulations require authorisation before a person conducts PSP business.
