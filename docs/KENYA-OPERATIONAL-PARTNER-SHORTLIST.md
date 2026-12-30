@@ -33,6 +33,16 @@ Do not set a partner to ACTIVE in ONE MARKET solely because its name appears her
 
 ## ONE MARKET integration controls
 
+The admin partner registry now records six due-diligence attestations and refuses activation until all are present:
+- legal entity, registration and KRA PIN verified;
+- applicable licence/accreditation evidence and scope verified;
+- insurance evidence verified;
+- SLA and commercial terms approved;
+- data-processing/privacy terms approved;
+- pilot booking/inspection and callback test passed.
+
+These timestamps are audit-recorded by the admin action. They are attestations that a human has checked the underlying documents; they do not independently verify the documents or replace legal review.
+
 - Keep all candidate organisations in PENDING until the owner completes due diligence and approves a contract.
 - Use separate partner types (CARRIER and INSPECTOR); never let a carrier approve its own independent quality inspection.
 - Require explicit cold-chain capability before assigning temperature-sensitive freight.
