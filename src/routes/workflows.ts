@@ -156,7 +156,7 @@ router.get("/admin/queues",admin,isAdmin,async(_req,res,next)=>{try{
     prisma.sellerProfile.findMany({where:{status:"APPLICANT"},include:{user:{select:{email:true,displayName:true}}},take:100,orderBy:{createdAt:"asc"}}),
     prisma.listing.findMany({where:{status:"PENDING_REVIEW"},include:{seller:{include:{user:{select:{email:true,displayName:true}}}}},take:100,orderBy:{createdAt:"asc"}}),
     prisma.dispute.findMany({where:{status:{in:["OPEN","UNDER_REVIEW"]}},include:{order:true},take:100,orderBy:{createdAt:"asc"}}),
-    prisma.refundRequest.findMany({where:{status:{in:["REQUESTED","UNDER_REVIEW"]}},include:{order:true},take:100,orderBy:{createdAt:"asc"}}),
+    prisma.refundRequest.findMany({where:{status:{in:["REQUESTED","UNDER_REVIEW","APPROVED","PROCESSING"]}},include:{order:{select:{id:true,provider:true,providerPaymentRef:true,currency:true,subtotalMinor:true,buyerId:true}}},take:100,orderBy:{createdAt:"asc"}}),
     prisma.payoutRequest.findMany({where:{status:{in:["REQUESTED","UNDER_REVIEW","APPROVED","PROCESSING"]}},include:{seller:{include:{user:{select:{email:true,displayName:true}}}}},take:100,orderBy:{createdAt:"asc"}}),
     prisma.riskFlag.findMany({where:{status:{in:["OPEN","REVIEWING"]}},take:100,orderBy:{createdAt:"asc"}}),
     prisma.review.findMany({where:{status:"PENDING"},include:{order:true,author:{select:{displayName:true,email:true}}},take:100,orderBy:{createdAt:"asc"}})
