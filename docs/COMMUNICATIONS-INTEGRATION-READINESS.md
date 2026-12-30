@@ -27,14 +27,23 @@ Before live use: open and fund an Africa's Talking account, complete sender-ID/b
 
 ## WhatsApp
 
-A generic HTTP adapter exists, but it is not a verified Meta WhatsApp Cloud API integration. It sends a provider-neutral JSON payload.
+The notification worker now supports both a generic HTTP provider and a direct Meta WhatsApp Cloud API template adapter. The Meta adapter sends approved template messages through the Graph API; it deliberately does not send arbitrary free-form text outside approved templates.
 
-Required current environment:
-- `WHATSAPP_PROVIDER=http`
-- `WHATSAPP_API_URL`
-- `WHATSAPP_API_TOKEN`
+For Meta Cloud API, configure these Render secrets/settings only after the ONE MARKET business and number are approved:
+- `WHATSAPP_PROVIDER=meta_cloud`
+- `WHATSAPP_API_TOKEN` (system-user access token with the required WhatsApp messaging permission)
+- `WHATSAPP_PHONE_NUMBER_ID` (numeric WhatsApp Business phone-number ID)
+- `WHATSAPP_GRAPH_API_VERSION` (for example `v27.0`; verify the supported version at deployment time)
+- `WHATSAPP_TEMPLATE_LANGUAGE` (exact approved locale, such as `en_US`)
+- `WHATSAPP_TEMPLATE_MAP` (JSON mapping each internal event key to an approved Meta template name; each template must contain exactly one body text variable for the current adapter)
 
-Before live use: choose a supported BSP or build a provider-specific Meta Cloud API adapter; complete Meta business/number verification and template approval; capture opt-in; handle inbound status webhooks, template windows, opt-outs and retries. Do not send unsolicited promotional messages.
+Internal template keys: `RFQ_RECEIVED`, `QUOTE_REMINDER`, `INSPECTION_UPDATE`, `FREIGHT_UPDATE`, `SUPPLY_CONFIRMATION`.
+
+The seller notification endpoint checks the seller's notification opt-in before queueing. Do not treat that as permission for marketing: promotional messages require separate, explicit consent. Before live use, complete Meta business/number verification, template approval, opt-in records, opt-out handling, webhook delivery-status reconciliation and provider credential rotation. The current adapter records provider acceptance IDs but does not yet reconcile Meta delivery/read webhooks.
+
+Official Meta API guide: https://developers.facebook.com/documentation/business-messaging/whatsapp/overview
+
+Africa's Talking also offers WhatsApp onboarding, but its current published Help Center lists an USD 85 onboarding fee and USD 50 monthly maintenance. Given the zero-budget requirement, do not choose that paid route unless the owner later approves the cost. See https://help.africastalking.com/en/articles/12381100-whatsapp.
 
 ## Voice/video calling
 
@@ -58,4 +67,4 @@ A free public STUN server alone is not a reliable production calling solution. D
 
 ## Current production status
 
-No Africa's Talking, WhatsApp BSP/Meta credentials or approved sender/number are configured in production. The adapters are therefore dormant. In-app text chat is deployed with SSE; voice/video calling is not available.
+No Africa's Talking SMS credentials or sender ID, and no Meta/BSP WhatsApp credentials or approved templates, are configured in production. External messaging is dormant. In-app text chat is deployed with SSE, with a per-user concurrent-stream cap; voice/video calling is not available.
