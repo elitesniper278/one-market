@@ -52,3 +52,9 @@ assert.match(adminJs, /Assign inspector/);
 
 assert.match(workflows, /providerRefundRef:true/);
 assert.match(workflows, /Cache-Control","no-store, private/);
+
+assert.match(workflows, /res\.json\(jsonSafe\(\{sellers,listings,disputes,refunds,payouts,risks,reviews\}\)\)/);
+assert.match(workflows, /status:\{in:\["REQUESTED","UNDER_REVIEW","APPROVED","PROCESSING"\]\},include:\{order:\{select:/);
+const assuranceSource = readFileSync("src/routes/assurance.ts", "utf8");
+assert.match(assuranceSource, /router\.post\("\/admin\/money\/:kind\/:id\/done", \.\.\.owner/);
+assert.match(adminJs, /Record provider refund/);
