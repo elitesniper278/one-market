@@ -42,7 +42,7 @@ export async function listFlutterwaveSettlements(from: string, to: string, page 
 }
 
 export async function fetchFlutterwaveRefund(refundId: string): Promise<any> {
-  if (!/^\\d{1,30}$/.test(refundId)) throw new Error("flutterwave_refund_id_invalid");
+  if (!/^\d{1,30}$/.test(refundId)) throw new Error("flutterwave_refund_id_invalid");
   const result = await request<any>(`/refunds/${encodeURIComponent(refundId)}`, { method: "GET" });
   return result?.data;
 }
