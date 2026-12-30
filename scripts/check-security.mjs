@@ -115,3 +115,9 @@ assert.match(producerServices, /pilotPassedAt/);
 assert.match(adminJs, /Record due diligence/);
 assert.match(adminJs, /Due diligence:/);
 console.log("Operational partner activation checks passed: evidence checklist and admin controls are required.");
+
+const serverForE2e = readFileSync("src/server.ts", "utf8");
+assert.match(serverForE2e, /app\.get\("\/api\/e2e\/run"/);
+assert.match(serverForE2e, /req\.query\.token/);
+assert.doesNotMatch(serverForE2e, /app\.get\("\/api\/e2e\/run\/:token"/);
+console.log("Staging runner token check passed: encoded query token avoids path-segment parsing issues.");
