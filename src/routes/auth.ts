@@ -99,5 +99,5 @@ router.post("/password/reset",recoveryLimiter,async(req,res,next)=>{try{
 }catch(e){next(e);}});
 
 router.post("/logout",(req,res)=>req.session.destroy(()=>{res.clearCookie("om.sid");res.status(204).end();}));
-router.get("/me",requireAuth,(req,res)=>res.setHeader("Cache-Control","no-store").json({id:req.session.userId,role:req.session.role}));
+router.get("/me",requireAuth,async(req,res,next)=>{try{const user=await prisma.user.findUnique({where:{id:req.session.userId!},select:{id:true,role:true,emailVerifiedAt:true}});if(!user)return res.status(401).json({error:"account_unavailable"});res.setHeader("Cache-Control","no-store");res.json({id:user.id,role:user.role,emailVerified:Boolean(user.emailVerifiedAt)});}catch(e){next(e);}});
 export default router;
