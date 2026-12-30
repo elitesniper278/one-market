@@ -98,10 +98,10 @@ router.get("/conversations/:id/events", requireAuth, async (req, res, next) => {
     res.setHeader("Connection", "keep-alive");
     res.setHeader("X-Accel-Buffering", "no");
     res.flushHeaders();
-    res.write("retry: 3000\\n\nevent: ready\\ndata: {}\\n\n");
+    res.write("retry: 3000\n\nevent: ready\ndata: {}\n\n");
     let closed = false;
     let checking = false;
-    const heartbeat = setInterval(() => { if (!closed) res.write(": keep-alive\\n\\n"); }, 20000);
+    const heartbeat = setInterval(() => { if (!closed) res.write(": keep-alive\n\n"); }, 20000);
     const poll = setInterval(async () => {
       if (closed || checking) return;
       checking = true;
@@ -114,10 +114,10 @@ router.get("/conversations/:id/events", requireAuth, async (req, res, next) => {
         });
         for (const message of fresh) {
           cursor = message.createdAt;
-          res.write("event: message\\ndata: " + JSON.stringify(message) + "\\n\\n");
+          res.write("event: message\ndata: " + JSON.stringify(message) + "\n\n");
         }
       } catch {
-        res.write("event: stream-error\\ndata: {}\\n\\n");
+        res.write("event: stream-error\ndata: {}\n\n");
         clearInterval(poll);
         clearInterval(heartbeat);
         res.end();
