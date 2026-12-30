@@ -161,7 +161,7 @@ router.get("/admin/queues",admin,isAdmin,async(_req,res,next)=>{try{
     prisma.riskFlag.findMany({where:{status:{in:["OPEN","REVIEWING"]}},take:100,orderBy:{createdAt:"asc"}}),
     prisma.review.findMany({where:{status:"PENDING"},include:{order:true,author:{select:{displayName:true,email:true}}},take:100,orderBy:{createdAt:"asc"}})
   ]);
-  res.json({sellers,listings,disputes,refunds,payouts,risks,reviews});
+  res.json(jsonSafe({sellers,listings,disputes,refunds,payouts,risks,reviews}));
 }catch(e){next(e);}});
 
 const decisionSchema=z.object({decision:z.enum(["approve","reject"]),note:note.optional()}).strict();
