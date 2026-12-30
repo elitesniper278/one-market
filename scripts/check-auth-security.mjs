@@ -20,7 +20,7 @@ assert.match(authRoutes, /code === "P2002"/);
 assert.match(authRoutes, /argon2\.verify\(DUMMY_PASSWORD_HASH,input\.password\)/);
 // The current-user endpoint must perform a live account/role check, not trust stale session data.
 assert.match(authRoutes, /router\.get\("\/me",requireAuth/);
-assert.match(auth, /where: \{ id: userId \}.*select: \{ role: true, disabledAt: true \}/s);
+assert.match(auth, /where: \{ id: userId \}.*select: \{ role: true, disabledAt: true, authVersion: true \}/s);
 // CSRF: all state-changing /api methods are guarded, with only explicit signed/provider callbacks exempt.
 assert.match(server, /app\.use\("\/api",\(req,res,next\)=>\{[\s\S]*csrf_validation_failed/);
 assert.match(server, /reqOrigin!==origin/);
