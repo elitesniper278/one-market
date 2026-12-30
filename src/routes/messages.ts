@@ -123,7 +123,7 @@ router.get("/conversations/:id/events", requireAuth, async (req, res, next) => {
           if (seenIds.has(message.id)) continue;
           seenIds.add(message.id);
           if (message.createdAt > cursor) cursor = message.createdAt;
-          if (seenIds.size > 1000) seenIds.clear();
+          if (seenIds.size > 1000) seenIds.delete(seenIds.values().next().value!);
           res.write("event: message\ndata: " + JSON.stringify(message) + "\n\n");
         }
       } catch {
