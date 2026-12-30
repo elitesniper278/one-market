@@ -375,6 +375,8 @@ model RefundRequest {
   reason String
   status RefundStatus @default(REQUESTED)
   providerRefundRef String?
+  providerRefundId String? @unique
+  providerRefundStatus String?
   reviewerId String?
   decisionNote String?
   createdAt DateTime @default(now())
