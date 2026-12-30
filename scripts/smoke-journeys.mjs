@@ -24,6 +24,8 @@ assert.ok(Array.isArray(buyerOrders.buyer)&&Array.isArray(buyerOrders.seller));
 assert.ok(Array.isArray(sellerOrders.buyer)&&Array.isArray(sellerOrders.seller));
 assert.ok(buyerOrders.buyer.every(x=>x.buyerId===buyerMe.id),'buyer view leaked another buyer order');
 assert.ok(sellerOrders.seller.every(x=>x.seller?.userId===sellerMe.id),'seller view leaked another seller order');
+assert.ok(buyerOrders.buyer.some(x=>x.id===process.env.E2E_ORDER_ID),'buyer account cannot see the shared test order');
+assert.ok(sellerOrders.seller.some(x=>x.id===process.env.E2E_ORDER_ID),'seller account cannot see the shared test order');
 const denied=await fetch(`${base}/api/workflows/seller/orders/${encodeURIComponent(process.env.E2E_ORDER_ID)}/accept`,{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':buyer.csrf,Origin:base,Cookie:buyer.cookie},body:'{}'});
 assert.equal(denied.status,404,'buyer session must not mutate a seller-owned order');
 console.log('Separate-account journey smoke passed: distinct buyer/seller sessions, principal-scoped order lists, and blocked buyer access to seller actions.');
