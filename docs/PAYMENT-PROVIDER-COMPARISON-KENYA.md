@@ -53,3 +53,6 @@ Research snapshot: 22 December 2026. Provider features, fees and regulatory stat
 - Flutterwave, [Split Payments documentation](https://developer.flutterwave.com/docs/split-payments).
 - Pesapal, [Developer documentation](https://developer.pesapal.com/) and [business FAQs](https://www.pesapal.com/business/faqs).
 - eConfirm, [Marketplace escrow API v2 documentation](https://econfirm.co.ke/api/documentation).
+
+
+Regulatory note: the current CBK directory (17 December 2026) lists Paystack Payments Kenya Limited for merchant payment processing. A search of that directory did not find Flutterwave by name. Obtain written proof of Flutterwave's Kenyan contracting entity/partner and approved scope before using it.
