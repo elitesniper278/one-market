@@ -103,3 +103,7 @@ console.log("WhatsApp provider checks passed: Meta Cloud API requires configured
 
 assert.doesNotMatch(messageClient, /liveStream\.onerror/);
 console.log("Realtime messaging reconnect check passed: native EventSource retry remains enabled.");
+
+assert.match(messageRoutes, /res\.on\("close", stopStream\)/);
+assert.doesNotMatch(messageRoutes, /req\.on\("close", stopStream\)/);
+console.log("SSE lifecycle check passed: response close owns stream cleanup.");
