@@ -28,3 +28,7 @@ const marketplace = readFileSync("public/js/marketplace.js", "utf8");
 assert.match(marketplace, /codeInput\.maxLength=4/);
 assert.doesNotMatch(marketplace, /Confirm receipt/);
 assert.match(marketplace, /kind==='Sales'&&order.status==='DELIVERED'.*codeInput\.maxLength=4/);
+
+assert.match(assurance, /delivery_auto_completed_after_72h/);
+assert.match(assurance, /deliveryEvidenceAt: \{ lt: deliveryCutoff \}, dispute: null, refundRequests: \{ none: refundBlocks \}/);
+assert.match(assurance, /sellerPayoutTriggered: false/);
