@@ -130,6 +130,25 @@ router.get("/admin/feature-interest", ...owner, async (_req, res, next) => { try
 // Releases abandoned stock. Delivery is never completed on the seller's word alone.
 export async function sweepOrders() {
   await cancelUnaccepted();
+  // After 72 hours, complete a delivered order only if no dispute or active refund was reported.
+  // This is a workflow completion rule, NOT a money transfer or seller payout.
+  const deliveryCutoff = new Date(Date.now() - 72 * 3600_000);
+  const dueDeliveries = await prisma.order.findMany({
+    where: { status: "DELIVERED", deliveryEvidenceAt: { lt: deliveryCutoff }, dispute: null, refundRequests: { none: refundBlocks } },
+    select: { id: true }, take: 100
+  });
+  for (const order of dueDeliveries) try {
+    await prisma.$transaction(async db => {
+      const changed = await db.order.updateMany({
+        where: { id: order.id, status: "DELIVERED", deliveryEvidenceAt: { lt: deliveryCutoff }, dispute: null, refundRequests: { none: refundBlocks } },
+        data: { status: "COMPLETED" }
+      });
+      if (changed.count === 1) await db.auditEvent.create({ data: {
+        action: "delivery_auto_completed_after_72h", targetType: "Order", targetId: order.id,
+        metadata: { noDisputeOrActiveRefund: true, sellerPayoutTriggered: false }
+      } });
+    }, { isolationLevel: "Serializable" });
+  } catch { console.error("delivery_auto_completion_failed", { orderId: order.id }); }
   const stale = await prisma.order.findMany({ where: { status: "PENDING_PAYMENT", provider: { not: "PILOT_NO_PAYMENT" }, createdAt: { lt: new Date(Date.now() - 60 * 60_000) }, payments: { none: { OR: [{ status: { in: ["SUCCESSFUL", "REVIEW_REQUIRED"] } }, { createdAt: { gte: new Date(Date.now() - 60 * 60_000) } }] } } }, include: { items: true }, take: 100 });
   for (const order of stale) try { await prisma.$transaction(async db => {
     const claimed = await db.order.updateMany({ where: { id: order.id, status: "PENDING_PAYMENT" }, data: { status: "CANCELLED" } });
