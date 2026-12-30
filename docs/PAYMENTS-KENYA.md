@@ -23,10 +23,10 @@ No provider is selected. The Flutterwave hosted-checkout adapter is retained as 
 ## Not implemented / must not be represented as live
 - Escrow, safeguarded client money, delayed settlement or payout holds.
 - Vendor subaccounts, seller payouts, split settlements or automatic 5% commission transfers.
-- Refunds, chargebacks, payment reversals, failed-checkout stock release, reconciliation and finance reports.
+- Automatic refund submission and provider settlement reporting are now implemented for Flutterwave in `src/flutterwave-client.ts` and the admin workflow APIs. Refund completion depends on provider webhook reconciliation.\n- Seller payout transfers are still manual: beneficiary onboarding, seller bank/mobile-money details, payout API execution and transfer-status reconciliation are not enabled.
 - Full buyer/seller dashboards, order history, seller messaging and fulfillment UI. A basic API-connected customer page is available at `/marketplace.html`; the legacy homepage still contains sample listings and demo order interactions.
 
-The 5% is recorded as the marketplace commission calculation on the order; it is not deducted or transferred by the payment integration yet. Obtain Kenyan legal advice and written provider approval before handling funds on behalf of third-party sellers.
+The 5% is recorded as the marketplace commission calculation on the order; it is not deducted or transferred by the payment integration yet. Flutterwave refund submission is available only after an owner approves a refund and `PAYMENT_PROVIDER=flutterwave` plus `FLW_SECRET_KEY` are configured. The admin settlement lookup is read-only and does not trigger seller payouts. Obtain Kenyan legal advice and written provider approval before handling funds on behalf of third-party sellers.
 
 ## Sandbox test checklist
 - Successful M-Pesa and card payments.
