@@ -12,7 +12,7 @@ async function session(email,password){
  assert.equal(login.status,200,`login failed: ${login.status}`);
  const newCookies=login.headers.getSetCookie?.()||[];
  const jar=new Map(cookies.concat(newCookies).map(x=>{const v=x.split(';')[0];const i=v.indexOf('=');return [v.slice(0,i),v.slice(i+1)];}));
- return {cookie:[...jar].map(([k,v])=>`${k}=${v}`).join('; '),csrf};
+ const sessionCookie=[...jar].map(([k,v])=>`${k}=${v}`).join('; ');\n const renewed=await fetch(`${base}/api/security/csrf`,{headers:{Cookie:sessionCookie}});assert.equal(renewed.status,200,'renewed CSRF token unavailable after login session rotation');\n const renewedCsrf=(await renewed.json()).csrfToken;\n return {cookie:sessionCookie,csrf:renewedCsrf};
 }
 async function get(path,s){const r=await fetch(`${base}${path}`,{headers:{Cookie:s.cookie}});assert.equal(r.status,200,`${path} returned ${r.status}`);return r.json();}
 const buyer=await session(process.env.E2E_BUYER_EMAIL,process.env.E2E_BUYER_PASSWORD);
