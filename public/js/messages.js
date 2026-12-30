@@ -35,7 +35,6 @@
    loadMessages().then(loadConversations).catch(()=>{});
   });
   liveStream.addEventListener('stream-error',()=>{if(liveStream){liveStream.close();liveStream=null;}});
-  liveStream.onerror=()=>{if(liveStream){liveStream.close();liveStream=null;}};
  }
  async function loadMessages(){
   if(!activeId)return;
