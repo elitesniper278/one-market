@@ -15,16 +15,14 @@ Keep **Safaricom Daraja as a direct M-Pesa alternative or later specialist integ
 
 ## Provider comparison
 
-| Capability | Flutterwave Kenya | Safaricom Daraja |
-|---|---|---|
-| **Paystack Kenya** | Kenya docs describe M-Pesa STK Push, cards, subaccounts, split payments and bank/mobile-money transfers | N/A |
-|---|---|---|
-| Customer collection | Cards and mobile money (including M-Pesa/Airtel Money) documented for Kenyan merchants | M-Pesa STK Push / Lipa na M-Pesa Online |
-| Marketplace vendor split | Split payments to configured subaccounts documented | No marketplace split/custody feature established in the current STK Push integration |
-| Refunds | Refund API; partial refunds require dashboard enablement; refund states must be reconciled | Reversal/disbursement processes are separate; Safaricom's B2C FAQ says B2C reversals are not supported via API and require manual portal handling |
-| Seller payout | Bank and mobile-money transfers documented; fees and eligibility apply | B2C disbursement is a separate product requiring a B2C short code/account and utility balance |
-| Delayed seller release / escrow | Split payments settle on provider schedules; no evidence that ordinary split payments provide a configurable 3-day conditional hold | Not provided by STK Push |
-| Current ONE MARKET code | Hosted checkout, webhook verification, and transaction verification groundwork exists; provider credentials absent | Sandbox STK Push client and callback checks exist; no production credentials or completed live certification |
+| Capability | Paystack Kenya | Flutterwave Kenya | Safaricom Daraja |
+|---|---|---|---|
+| Customer collection | Kenya docs describe M-Pesa STK Push; card channel availability must be confirmed for the approved merchant profile | Cards and mobile money documented for Kenyan merchants | M-Pesa STK Push / Lipa na M-Pesa Online |
+| Marketplace vendor split | Subaccounts and split payments documented; seller share settles when the transaction settles | Split payments to configured subaccounts documented | No marketplace split/custody feature established in the current STK Push integration |
+| Refunds | Kenya M-Pesa refund guidance is support-assisted; confirm card refund and SLA in writing | Refund API; partial refunds require dashboard enablement; final status must be reconciled | Reversal/disbursement processes are separate; B2C reversals are not an automatic refund API |
+| Seller payout | Bank and mobile-money transfer recipients documented; account verification and approval apply | Bank and mobile-money transfers documented; fees and eligibility apply | B2C disbursement is a separate product requiring an approved B2C short code/account and utility balance |
+| Delayed seller release / escrow | No documented 72-hour delivery-triggered hold in ordinary split payments | No evidence ordinary split payments provide a configurable 3-day conditional hold | Not provided by STK Push |
+| Current ONE MARKET code | No Paystack adapter; approval and integration still required | Refund initiation, refund lookup, webhook reconciliation and read-only settlement listing adapter implemented; inactive without credentials | Sandbox STK Push client and callback groundwork; no production credentials or completed live certification |
 
 ## Published Flutterwave Kenya costs to model
 
