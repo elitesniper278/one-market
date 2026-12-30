@@ -210,15 +210,16 @@ router.post("/checkout", requireAuth, async (req, res, next) => {
 router.post("/webhooks/flutterwave", async (req, res) => {
   const secret = process.env.FLW_SECRET_HASH; const signature = req.get("verif-hash") || "";
   if (!secret || !safeEqual(signature, secret)) return res.status(401).end();
-  const data = req.body?.data;
-  if (req.body?.event === "refund.completed" && data?.id !== undefined) {
+  const data = req.body?.data ?? req.body;
+  const isV3RefundWebhook = data?.id !== undefined && (data.AmountRefunded !== undefined || data.amount_refunded !== undefined) && data.FlwRef;
+  if ((req.body?.event === "refund.completed" || isV3RefundWebhook) && data?.id !== undefined) {
     try {
       const refund = await prisma.refundRequest.findFirst({ where: { providerRefundId: String(data.id), status: "PROCESSING" } });
       if (!refund) return res.status(200).end();
       const providerStatus = String(data.status || "unknown").toLowerCase();
       const amountValue = data.amount_refunded ?? data.AmountRefunded;
       const actualMinor = amountToMinor(amountValue);
-      const finalSuccess = ["completed-bank-transfer","completed-momo","completed-mpgs","completed-offline","completed-preauth","succeeded"].includes(providerStatus);
+      const finalSuccess = ["completed-bank-transfer","completed-momo","completed-mpgs","completedmpgs","completed-offline","completed-preauth","succeeded"].includes(providerStatus);
       const finalFailure = ["failed","cancelled"].includes(providerStatus);
       if ((finalSuccess || finalFailure) && actualMinor !== null && actualMinor !== refund.amountMinor) {
         await prisma.auditEvent.create({data:{action:"flutterwave_refund_amount_mismatch",targetType:"RefundRequest",targetId:refund.id,metadata:{providerRefundStatus:providerStatus}}});
