@@ -2,7 +2,7 @@
 (() => {
  const $=id=>document.getElementById(id);
  const notice=$('notice'), list=$('conversationList'), thread=$('thread'), form=$('sendForm');
- let activeId=null, conversations=[];
+ let activeId=null, conversations=[], liveStream=null;
  const showNotice=(message,isError=false)=>{notice.textContent=message;notice.hidden=!message;notice.style.background=isError?'#3b2020':'#342b18';};
  async function api(url,options={}) {
   const response=await fetch(url,{credentials:'same-origin',...options,headers:{'Content-Type':'application/json',...(options.headers||{})}});
@@ -25,9 +25,17 @@
   if(activeId&&!conversations.some(c=>c.id===activeId)){activeId=null;$('thread').replaceChildren();}
  }
  async function openConversation(id){
+  if(liveStream){liveStream.close();liveStream=null;}
   activeId=id;renderList();const c=conversations.find(x=>x.id===id);
   $('threadTitle').textContent=c?.otherParticipant||'Order conversation';$('orderStatus').textContent=c?.orderStatus||'';
   await loadMessages();
+  // EventSource uses the same-origin session cookie; polling remains as a fallback.
+  liveStream=new EventSource('/api/messages/conversations/'+encodeURIComponent(id)+'/events');
+  liveStream.addEventListener('message',()=>{
+   loadMessages().then(loadConversations).catch(()=>{});
+  });
+  liveStream.addEventListener('stream-error',()=>{if(liveStream){liveStream.close();liveStream=null;}});
+  liveStream.onerror=()=>{if(liveStream){liveStream.close();liveStream=null;}};
  }
  async function loadMessages(){
   if(!activeId)return;
@@ -63,5 +71,6 @@
  const observer=new MutationObserver(()=>{const enabled=Boolean(activeId);$('messageBody').disabled=!enabled;$('send').disabled=!enabled;});
  observer.observe(thread,{childList:true});
  init().catch(e=>showNotice(e.message,true));
- setInterval(()=>{if(activeId)loadMessages().catch(()=>{});},15000);
+ setInterval(()=>{if(activeId)loadMessages().then(loadConversations).catch(()=>{});},30000);
+ window.addEventListener('pagehide',()=>{if(liveStream)liveStream.close();});
 })();
