@@ -12,7 +12,7 @@ const messages = readFileSync('src/routes/messages.ts', 'utf8');
 
 // Session fixation: both registration and login must rotate the session ID.
 assert.equal((authRoutes.match(/req\.session\.regenerate\(/g) || []).length, 1,
-  'login must regenerate the session');
+  'login and password change must regenerate the session');
 // Enumeration: duplicate and newly accepted registrations share one generic response.
 assert.match(authRoutes, /res\.status\(202\)\.json\(\{message:/);
 assert.doesNotMatch(authRoutes, /status\(409\).*account_unavailable/);
