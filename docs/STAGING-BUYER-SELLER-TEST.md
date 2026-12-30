@@ -28,9 +28,11 @@ The script refuses to run unless `E2E_STAGING_DATABASE=true`. It creates/updates
 
 Create a separate free Render web service for this repository. Do not repoint the live service to the E2E database. Use the Render dashboard because the database connection strings and generated application secrets must be entered directly into the secret environment-variable form; do not paste them into chat, GitHub issues or source files. Choose the Free plan and Singapore region (to keep the staging app close to the existing Neon compute). Use:
 
-- Build command: `npm ci --no-audit --no-fund && npx prisma migrate deploy && npm run build && npm run seed:e2e`
+- Build command: `npm ci --no-audit --no-fund && npx prisma migrate deploy && npm run build`
 - Start command: `npm start`
+- First successful deploy hook: `npm run seed:e2e`
 - Health check: `/api/health/ready`
+- Blueprint file: `render.yaml`
 - `DATABASE_URL`: Neon connection string for database `one_market_e2e`, role `one_market_e2e_app`.
 - `DIRECT_URL`: Neon owner connection string for database `one_market_e2e` (used by Prisma migrations only). Obtain both URLs from Neon Dashboard → project `one-market-demo` → branch `main` → database `one_market_e2e`; use role `one_market_e2e_app` for `DATABASE_URL` and owner role `onemarket` for `DIRECT_URL`. Do not use the production database `onemarket` as the database name.
 - `APP_ORIGIN`: exact staging Render URL.
@@ -63,7 +65,8 @@ After collecting the test result, destroy the dedicated staging database and ser
 
 - [x] Dedicated empty database `one_market_e2e` created; it is separate from the production database `onemarket`.
 - [x] Dedicated `one_market_e2e_app` role verified to connect to the E2E database and use the public schema.
-- [ ] Separate Render Free web service not yet created. The Render integration cannot safely transfer database passwords and generated application secrets into a new service, so the owner must enter these values directly in Render's environment settings.
+- [x] Render Blueprint created and validated; initial sync plan is pending approval in the Render Dashboard.
+- [ ] Separate Render Free web service not yet created; owner must approve the plan and enter `DATABASE_URL` and `DIRECT_URL` directly in Render's secret form.
 - [ ] Staging build, seed and buyer/seller journey remain unrun until that service is configured.
 
 The Render Blueprint can self-reference the generated `RENDER_EXTERNAL_URL` as `APP_ORIGIN`, so the URL does not need to be guessed. Generate fresh, unique values for `SESSION_SECRET`, `E2E_BUYER_PASSWORD` and `E2E_SELLER_PASSWORD` in Render; the runner secret can also be generated there. Never reuse production secrets or passwords.
