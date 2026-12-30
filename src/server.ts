@@ -29,7 +29,17 @@ if (parsedOrigin.origin !== origin || (production && parsedOrigin.protocol !== "
 if(!process.env.SESSION_SECRET || process.env.SESSION_SECRET.length<32 || process.env.SESSION_SECRET === "replace-with-at-least-32-random-bytes") throw new Error("SESSION_SECRET must be a unique secret of at least 32 characters");
 if (production && /change-this|localhost|127\.0\.0\.1/i.test(process.env.DATABASE_URL || "")) throw new Error("Production DATABASE_URL must not use local or example credentials");
 if (production && /localhost|127\.0\.0\.1/i.test(process.env.REDIS_URL || "")) throw new Error("Production REDIS_URL must point to a managed/private Redis service");
-const redis=new Redis(process.env.REDIS_URL||"redis://127.0.0.1:6379",{maxRetriesPerRequest:2,enableReadyCheck:true});
+const rateLimitMode=process.env.RATE_LIMIT_MODE||"redis";
+if(!["redis","memory"].includes(rateLimitMode))throw new Error("RATE_LIMIT_MODE must be redis or memory");
+if(rateLimitMode==="memory"&&(process.env.ONE_MARKET_STAGING!=="true"||process.env.PAYMENT_PROVIDER!=="disabled"))throw new Error("Memory rate limiting is allowed only in an explicitly marked no-payment staging environment");
+const redis=rateLimitMode==="redis"?new Redis(process.env.REDIS_URL||"redis://127.0.0.1:6379",{maxRetriesPerRequest:2,enableReadyCheck:true}):null;
+const localCounters=new Map<string,{count:number;expiresAt:number}>();
+async function incrementRateCounter(key:string,windowMs:number){
+ if(redis)return Number(await redis.eval("local n=redis.call('INCR',KEYS[1]); if n==1 then redis.call('PEXPIRE',KEYS[1],ARGV[1]); end; return n",1,key,String(windowMs)));
+ const now=Date.now();let entry=localCounters.get(key);if(!entry||entry.expiresAt<=now){entry={count:0,expiresAt:now+windowMs};localCounters.set(key,entry);}entry.count+=1;
+ if(localCounters.size>10000){for(const [k,v] of localCounters)if(v.expiresAt<=now)localCounters.delete(k);}
+ return entry.count;
+}
 // Trust only the explicitly configured number of ingress proxy hops. A hard-coded
 // hop count can let clients spoof IP-based throttling behind a different topology.
 const trustProxyHopsRaw = process.env.TRUST_PROXY_HOPS ?? "0";
@@ -113,9 +123,9 @@ app.use("/api/auth", redisRateLimit(120, 15*60*1000, req=>req.path==="/me"));
 app.use("/api",(req,res,next)=>{if(["POST","PATCH","PUT","DELETE"].includes(req.method)){const reqOrigin=req.get("origin");if(req.path==="/payments/webhooks/flutterwave" || req.path==="/payments/webhooks/daraja" || req.path==="/producer-services/ussd/callback" || req.path==="/producer-services/partners/callback") return next(); if(reqOrigin!==origin)return res.status(403).json({error:"origin_not_allowed"});}next();});
 app.get("/api/health/live",(_req,res)=>res.json({ok:true,service:"one-market-api"}));
 app.get("/api/health/ready",async(_req,res)=>{
-  try { await prisma.$queryRaw`SELECT 1`; const pong = await redis.ping();
-    if (pong !== "PONG") throw new Error("redis_not_ready");
-    return res.json({ok:true,service:"one-market-api",dependencies:{database:"ready",sessions:"postgresql",rateLimitCache:"redis-ready"}});
+  try { await prisma.$queryRaw`SELECT 1`; const pong = redis ? await redis.ping() : "MEMORY";
+    if (pong !== "PONG" && pong !== "MEMORY") throw new Error("rate_limit_store_not_ready");
+    return res.json({ok:true,service:"one-market-api",dependencies:{database:"ready",sessions:"postgresql",rateLimitCache:redis?"redis-ready":"memory-staging"}});
   } catch { return res.status(503).json({ok:false,service:"one-market-api",error:"dependency_not_ready"}); }
 });
 // Backward-compatible liveness endpoint; use /ready for deployment readiness checks.
@@ -151,5 +161,5 @@ const notificationWorker=setInterval(()=>{void dispatchQueuedNotifications(25).c
 const reservationWorker=setInterval(()=>{void expireSupplyReservationsBatch(200).catch(err=>console.error("reservation_worker_failed",err?.message||"error"));},60_000);
 const orderWorker=setInterval(()=>{void sweepOrders().catch(err=>console.error("order_worker_failed",err?.message||"error"));},60_000);
 orderWorker.unref(); setInterval(()=>{void triageComplaints().catch(()=>console.error("triage_worker_failed"));},60_000).unref(); notificationWorker.unref(); reservationWorker.unref();
-async function shutdown(){clearInterval(notificationWorker);clearInterval(reservationWorker);server.close();await prisma.$disconnect();await redis.quit();process.exit(0);}
+async function shutdown(){clearInterval(notificationWorker);clearInterval(reservationWorker);server.close();await prisma.$disconnect();if(redis)await redis.quit();process.exit(0);}
 process.on("SIGTERM",shutdown);process.on("SIGINT",shutdown);
