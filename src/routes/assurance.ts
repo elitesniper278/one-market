@@ -102,9 +102,9 @@ async function cancelUnaccepted() {
     for (const item of order.items) await db.listing.update({ where: { id: item.listingId }, data: { stock: { increment: item.quantity } } });
     await db.auditEvent.create({ data: { action: "pilot_order_expired", targetType: "Order", targetId: order.id, metadata: { noPayment: true } } });
   }); } catch { console.error("pilot_order_expiry_failed", { orderId: order.id }); }
-  const late = await prisma.order.findMany({ where: { status: "PAID", updatedAt: { lt: cutoff }, refundRequests: { none: {} } }, include: { items: true }, take: 100 });
+  const late = await prisma.order.findMany({ where: { status: { in: ["PAID", "ACCEPTED"] }, updatedAt: { lt: cutoff }, refundRequests: { none: {} } }, include: { items: true }, take: 100 });
   for (const order of late) try { await prisma.$transaction(async db => {
-    const claimed = await db.order.updateMany({ where: { id: order.id, status: "PAID" }, data: { status: "CANCELLED" } });
+    const claimed = await db.order.updateMany({ where: { id: order.id, status: order.status }, data: { status: "CANCELLED" } });
     if (!claimed.count) return;
     for (const item of order.items) await db.listing.update({ where: { id: item.listingId }, data: { stock: { increment: item.quantity } } });
     await db.refundRequest.create({ data: { orderId: order.id, requestedById: order.buyerId, amountMinor: order.subtotalMinor, reason: "Seller did not accept the order within 48 hours." } });
