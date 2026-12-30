@@ -49,3 +49,6 @@ const adminJs = readFileSync("public/js/admin.js", "utf8");
 assert.match(adminJs, /renderOperationsQueues/);
 assert.match(adminJs, /Assign carrier/);
 assert.match(adminJs, /Assign inspector/);
+
+assert.match(workflows, /providerRefundRef:true/);
+assert.match(workflows, /Cache-Control","no-store, private/);
