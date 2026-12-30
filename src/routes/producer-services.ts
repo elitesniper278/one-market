@@ -216,4 +216,20 @@ router.get("/seller/supply-reservations",requireAuth,async(req,res,next)=>{try{c
 router.post("/seller/supply-reservations/:id/release",requireAuth,async(req,res,next)=>{try{const seller=await prisma.sellerProfile.findUnique({where:{userId:req.session.userId!}});if(!seller)return res.status(404).json({error:"seller_profile_not_found"});const reservation=await prisma.supplyReservation.findFirst({where:{id:String(req.params.id),sellerId:seller.id,status:"ACTIVE"}});if(!reservation)return res.status(404).json({error:"active_reservation_not_found"});await prisma.$transaction(async tx=>{const changed=await tx.supplyReservation.updateMany({where:{id:reservation.id,status:"ACTIVE"},data:{status:"RELEASED"}});if(changed.count)await tx.listing.update({where:{id:reservation.listingId},data:{stock:{increment:reservation.quantity}}});});res.json({id:reservation.id,status:"RELEASED",restoredQuantity:reservation.quantity});}catch(e){next(e);}});
 router.post("/admin/supply-reservations/expire",...admin,async(_req,res,next)=>{try{const result=await expireSupplyReservationsBatch();res.json({...result,note:"Expired reservations are also processed automatically by the application worker."});}catch(e){next(e);}});
 
+
+// Consolidated operations workbench: pending freight and inspection jobs with partner capability context.
+router.get("/admin/operations-queues", ...owner, async (_req,res,next) => { try {
+ const [freight, inspections, partners] = await Promise.all([
+  prisma.freightRequest.findMany({where:{status:{in:["REQUESTED","QUOTED","BOOKED","IN_TRANSIT"]}},orderBy:{createdAt:"asc"},take:100,include:{partner:{select:{id:true,name:true,status:true,supportsColdChain:true}}}}),
+  prisma.qualityInspection.findMany({where:{status:{in:["REQUESTED","ACCEPTED","SCHEDULED","IN_PROGRESS"]}},orderBy:{createdAt:"asc"},take:100,include:{partner:{select:{id:true,name:true,status:true}}}}),
+  prisma.operationalPartner.findMany({where:{status:"ACTIVE"},select:{id:true,name:true,kind:true,supportsColdChain:true,serviceRegions:true},orderBy:{name:"asc"}})
+ ]);
+ res.json({
+  freight:freight.map(x=>({...x,quotedCostMinor:x.quotedCostMinor?.toString()??null})),
+  inspections,
+  partners,
+  summary:{freightOpen:freight.length,freightUnassigned:freight.filter(x=>!x.partnerId).length,coldChainUnassigned:freight.filter(x=>x.requiresColdChain&&!x.partnerId).length,inspectionsOpen:inspections.length,inspectionsUnassigned:inspections.filter(x=>!x.partnerId).length}
+ });
+} catch(e){next(e);} });
+
 export default router;
