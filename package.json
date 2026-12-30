@@ -22,7 +22,8 @@
     "check:pilot": "node scripts/check-pilot-workflow.mjs",
     "check:session-store": "node scripts/check-session-store.mjs",
     "smoke:live": "node scripts/smoke-live.mjs",
-    "smoke:journeys": "node scripts/smoke-journeys.mjs"
+    "smoke:journeys": "node scripts/smoke-journeys.mjs",
+    "seed:e2e": "node scripts/seed-e2e.mjs"
   },
   "dependencies": {
     "@prisma/client": "^6.19.0",
