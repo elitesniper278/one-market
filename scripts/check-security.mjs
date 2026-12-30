@@ -73,3 +73,13 @@ assert.match(flutterwaveClient, /callbackurl/);
 assert.match(workflows, /provider-reference/);
 assert.match(adminJs, /Record provider refund ID/);
 assert.match(workflows, /submission-uncertain/);
+
+const messageRoutes = readFileSync("src/routes/messages.ts", "utf8");
+const messageClient = readFileSync("public/js/messages.js", "utf8");
+assert.match(messageRoutes, /router\.get\("\/conversations\/:id\/events", requireAuth/);
+assert.match(messageRoutes, /text\/event-stream/);
+assert.match(messageRoutes, /participantWhere\(userId\)/);
+assert.match(messageRoutes, /Cache-Control.*no-cache, no-store/);
+assert.match(messageClient, /new EventSource\('\/api\/messages\/conversations\//);
+assert.match(messageClient, /liveStream\.addEventListener\('message'/);
+console.log("Realtime messaging checks passed: authenticated participant-only event stream and browser subscription.");
