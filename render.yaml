@@ -1,0 +1,50 @@
+# Isolated staging only. This Blueprint creates one Free web service and does not
+# manage or modify the existing production/demo service or any database.
+services:
+  - type: web
+    name: one-market-e2e-staging
+    runtime: node
+    region: singapore
+    plan: free
+    branch: main
+    autoDeployTrigger: off
+    buildCommand: npm ci --no-audit --no-fund && npx prisma migrate deploy && npm run build
+    startCommand: npm start
+    initialDeployHook: npm run seed:e2e
+    healthCheckPath: /api/health/ready
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: APP_ORIGIN
+        fromService:
+          type: web
+          name: one-market-e2e-staging
+          envVarKey: RENDER_EXTERNAL_URL
+      - key: DATABASE_URL
+        sync: false
+      - key: DIRECT_URL
+        sync: false
+      - key: SESSION_SECRET
+        generateValue: true
+      - key: ONE_MARKET_STAGING
+        value: "true"
+      - key: RATE_LIMIT_MODE
+        value: memory
+      - key: PAYMENT_PROVIDER
+        value: disabled
+      - key: E2E_STAGING_DATABASE
+        value: "true"
+      - key: E2E_BUYER_EMAIL
+        value: buyer@one-market-e2e.invalid
+      - key: E2E_BUYER_PASSWORD
+        generateValue: true
+      - key: E2E_SELLER_EMAIL
+        value: seller@one-market-e2e.invalid
+      - key: E2E_SELLER_PASSWORD
+        generateValue: true
+      - key: E2E_ORDER_ID
+        value: one-market-e2e-order
+      - key: E2E_RUN_SECRET
+        generateValue: true
+      - key: TRUST_PROXY_HOPS
+        value: "1"
