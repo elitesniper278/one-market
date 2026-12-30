@@ -7,7 +7,7 @@
 | Candidate | Potential fit | Public contact / location | Questions before onboarding |
 |---|---|---|---|
 | BigCold Kenya Ltd | Temperature-controlled storage and logistics; Nairobi and Naivasha footprint | Mombasa Road, Nairobi; +254 111 942399; services@bigcold.com; https://www.bigcold.com/ | Which counties/routes are covered? Own fleet or subcontracted? Temperature telemetry, excursions, insurance, food-safety controls, rates, SLAs, claims and API/webhook options? |
-| Cold Solutions Kenya | Cold storage, freight and temperature-controlled logistics; Tatu City and Mombasa corridor | Tatu City, Kiambu; +254 793 335555; https://coldsolutionskenya.com/ | Available capacity, refrigerated transport coverage, product classes, temperature records, handling standards, insurance and integration options? |
+| Cold Solutions Kenya | Cold storage, freight and temperature-controlled logistics; Tatu City and Mombasa corridor | Tatu City, Kiambu; +254 793 335555; | Available capacity, refrigerated transport coverage, product classes, temperature records, handling standards, insurance and integration options? |
 | Airflo Ltd | Perishable export logistics and cold-chain handling around JKIA | Cargo Handling Area, JKIA, Nairobi; https://www.airflo.co.ke/ | Domestic distribution versus export-only scope, cold-room/vehicle capacity, chain-of-custody, service regions, liability and booking interface? |
 
 ## Independent inspection and testing candidates
