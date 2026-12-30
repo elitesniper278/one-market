@@ -93,7 +93,7 @@ console.log("Realtime messaging resource checks passed: per-user stream cap and 
 
 const notificationSource = readFileSync("src/routes/producer-services.ts", "utf8");
 assert.match(notificationSource, /WHATSAPP_PROVIDER === "meta_cloud"/);
-assert.match(notificationSource, /graph\\.facebook\\.com/);
+assert.ok(notificationSource.includes("https://graph.facebook.com/"));
 assert.match(notificationSource, /WHATSAPP_PHONE_NUMBER_ID/);
 assert.match(notificationSource, /WHATSAPP_TEMPLATE_MAP/);
 assert.match(notificationSource, /whatsapp_approved_template_missing/);
