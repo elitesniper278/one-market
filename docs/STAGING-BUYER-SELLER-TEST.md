@@ -24,13 +24,31 @@ npm run seed:e2e
 
 The script refuses to run unless `E2E_STAGING_DATABASE=true`. It creates/updates the two isolated test accounts, creates a verified test-only seller profile, then creates a disposable `PILOT_NO_PAYMENT` order. It prints the new order ID.
 
+## Staging Render configuration
+
+Create a separate free Render web service for this repository. Do not repoint the live service to the E2E database. Use:
+
+- Build command: `npm ci --no-audit --no-fund && npx prisma migrate deploy && npm run build && npm run seed:e2e`
+- Start command: `npm start`
+- Health check: `/api/health/ready`
+- `DATABASE_URL`: Neon connection string for database `one_market_e2e`, role `one_market_e2e_app`.
+- `DIRECT_URL`: Neon owner connection string for database `one_market_e2e` (used by Prisma migrations only).
+- `APP_ORIGIN`: exact staging Render URL.
+- `ONE_MARKET_STAGING=true`, `RATE_LIMIT_MODE=memory`, `PAYMENT_PROVIDER=disabled`, `E2E_STAGING_DATABASE=true`.
+- `E2E_BUYER_EMAIL`, `E2E_BUYER_PASSWORD`, `E2E_SELLER_EMAIL`, `E2E_SELLER_PASSWORD` as above.
+- `E2E_ORDER_ID=one-market-e2e-order`.
+- `E2E_RUN_SECRET`: a fresh random secret used once to trigger the staging-only runner.
+- `TRUST_PROXY_HOPS=1` for Render's HTTPS proxy.
+
+The memory rate limiter is accepted only when the explicit staging flag is set and payments are disabled. Do not set these staging flags on the live service.
+
 ## Run the full journey
 
-Set `E2E_BASE_URL` to the staging URL and `E2E_ORDER_ID` to the printed ID, keeping the two test account credentials above. Then run:
+After the staging deployment is live, call the one-time staging runner at:
 
-```sh
-npm run smoke:journeys
-```
+`https://YOUR-STAGING-HOST/api/e2e/run/YOUR_E2E_RUN_SECRET`
+
+It runs the same `npm run smoke:journeys` test from the staging service and returns a pass/fail summary. The runner records a one-time audit marker and rejects a second run. Remove `E2E_RUN_SECRET` after the run. Alternatively, from a shell attached to the staging service, set `E2E_BASE_URL` to the staging URL and run `npm run smoke:journeys` directly.
 
 The test logs in separately as buyer and seller, checks account separation and order visibility, proves the buyer cannot invoke a seller-only action, then exercises seller acceptance, dispatch, delivery marking, buyer receipt-code retrieval and seller code redemption. It finally checks both account views show the order as completed.
 
