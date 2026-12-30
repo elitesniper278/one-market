@@ -1,6 +1,7 @@
 import "dotenv/config";
 import express from "express";
 import { randomBytes, timingSafeEqual } from "node:crypto";
+import { spawn } from "node:child_process";
 import helmet from "helmet";
 import cors from "cors";
 import session from "express-session";
@@ -137,6 +138,26 @@ app.get("/api/config",(_req,res)=>res.json({
   paymentProvider:darajaIsConfigured() ? "daraja_sandbox" : process.env.PAYMENT_PROVIDER === "flutterwave" ? "flutterwave" : "disabled",
   livePaymentsEnabled:false
 }));
+
+if(process.env.ONE_MARKET_STAGING==="true"){
+  app.get("/api/e2e/run/:token",async(req,res,next)=>{
+    try{
+      const expected=process.env.E2E_RUN_SECRET||"";const supplied=String(req.params.token||"");
+      const a=Buffer.from(expected),b=Buffer.from(supplied);
+      if(!expected||a.length!==b.length||!timingSafeEqual(a,b))return res.status(404).end();
+      const prior=await prisma.auditEvent.findFirst({where:{targetType:"System",targetId:"staging-e2e",action:{in:["e2e_journey_run_started","e2e_journey_run_completed"]}}});
+      if(prior)return res.status(410).json({error:"e2e_run_already_consumed"});
+      const started=await prisma.auditEvent.create({data:{action:"e2e_journey_run_started",targetType:"System",targetId:"staging-e2e"}});
+      res.setHeader("Cache-Control","no-store");res.setHeader("X-Robots-Tag","noindex, nofollow");
+      const child=spawn(process.execPath,["scripts/smoke-journeys.mjs"],{env:{...process.env,E2E_BASE_URL:origin,E2E_ORDER_ID:process.env.E2E_ORDER_ID||"one-market-e2e-order"},stdio:["ignore","pipe","pipe"]});
+      let stdout="";let stderr="";child.stdout.on("data",chunk=>stdout+=chunk.toString());child.stderr.on("data",chunk=>stderr+=chunk.toString());
+      const timer=setTimeout(()=>child.kill("SIGKILL"),120000);
+      child.on("error",async()=>{clearTimeout(timer);await prisma.auditEvent.update({where:{id:started.id},data:{action:"e2e_journey_run_failed",metadata:{reason:"runner_start_failed"}}});if(!res.headersSent)res.status(500).json({error:"e2e_runner_failed"});});
+      child.on("close",async code=>{clearTimeout(timer);const passed=code===0;await prisma.auditEvent.update({where:{id:started.id},data:{action:passed?"e2e_journey_run_completed":"e2e_journey_run_failed",metadata:{exitCode:code,output:stdout.slice(-2500),error:stderr.slice(-1000)}}});if(!res.headersSent)res.status(passed?200:500).json({passed,exitCode:code,output:stdout.slice(-2500),error:stderr.slice(-1000)});});
+    }catch(e){next(e);}
+  });
+}
+
 app.use("/api/auth",authRoutes);
 app.use("/api/marketplace",marketplaceRoutes);
 app.use("/api/payments",paymentRoutes);
