@@ -15,7 +15,7 @@ Keep **Safaricom Daraja as a direct M-Pesa alternative or later specialist integ
 
 ### Contract risk requiring written clearance
 
-Paystack's published Kenya merchant terms say the merchant must not act as a payment service provider or provide payment aggregation services. ONE MARKET must obtain a written interpretation/approval for its multi-seller marketplace model before selecting Paystack; ordinary merchant onboarding and API availability do not establish that approval. See https://paystack.com/ke/terms.
+Paystack's Kenya Merchant Services Agreement includes a card-payments clause restricting merchants from acting as a payment service provider or providing payment aggregation services. Ask Paystack in writing whether ONE MARKET's multi-seller model and any subaccount/split-settlement flow are permitted for card transactions. This is a material contract question, not a blanket conclusion that Paystack cannot serve any marketplace. See https://paystack.com/ke/terms.
 
 ## Provider comparison
 
