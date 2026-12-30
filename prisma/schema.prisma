@@ -678,6 +678,12 @@ model OperationalPartner {
   contactPhone String?
   serviceRegions String[] @default([])
   supportsColdChain Boolean @default(false)
+  legalEntityVerifiedAt DateTime?
+  regulatoryEvidenceVerifiedAt DateTime?
+  insuranceVerifiedAt DateTime?
+  slaApprovedAt DateTime?
+  dataProcessingApprovedAt DateTime?
+  pilotPassedAt DateTime?
   credentialHash String? @unique
   freightRequests FreightRequest[]
   inspections QualityInspection[]
