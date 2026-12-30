@@ -218,7 +218,7 @@ router.post("/admin/refunds/:id/provider-submit",admin,isOwner,async(req,res,nex
 }catch(e){next(e);}});
 router.get("/admin/provider/settlements",admin,isOwner,async(req,res,next)=>{try{
  if(!flutterwaveApiEnabled())return res.status(503).json({error:"flutterwave_settlement_api_not_enabled"});
- const query=z.object({from:z.string().regex(/^\\d{4}-\\d{2}-\\d{2}$/),to:z.string().regex(/^\\d{4}-\\d{2}-\\d{2}$/),page:z.coerce.number().int().min(1).max(100).default(1)}).strict().parse(req.query);
+ const query=z.object({from:z.string().regex(/^\d{4}-\d{2}-\d{2}$/),to:z.string().regex(/^\d{4}-\d{2}-\d{2}$/),page:z.coerce.number().int().min(1).max(100).default(1)}).strict().parse(req.query);
  const from=new Date(`${query.from}T00:00:00.000Z`),to=new Date(`${query.to}T23:59:59.999Z`);
  if(!Number.isFinite(from.getTime())||!Number.isFinite(to.getTime())||from>to||to.getTime()-from.getTime()>90*864e5)return res.status(400).json({error:"settlement_date_range_invalid"});
  const result=await listFlutterwaveSettlements(query.from,query.to,query.page);
