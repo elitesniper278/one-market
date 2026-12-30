@@ -5,9 +5,11 @@
 
 ## Executive recommendation
 
+**Regulatory screening update (30 December 2026):** Paystack Payments Kenya Limited appears in CBK's 17 December 2026 authorized-PSP directory with a merchant payment-processing scope. Flutterwave was not found by name in that current directory search; obtain its local contracting-entity/PSP-partner evidence before selection. Paystack is therefore the first provider to approach for written marketplace onboarding and 72-hour hold feasibility, while Flutterwave remains a secondary technical candidate.
+
 Keep `PAYMENT_PROVIDER=disabled` until the business has completed merchant onboarding, KYC, provider approval, the refund/chargeback agreement, and sandbox-to-production certification.
 
-For a Kenya marketplace that needs both M-Pesa and cards, **Flutterwave is the stronger first provider to evaluate** because its Kenya documentation lists card and mobile-money collections, marketplace subaccounts/split payments, and refund APIs. This is not approval to enable it: confirm in writing that ONE MARKET's exact marketplace model, vendor onboarding, split settlement, payout timing and dispute liability are supported.
+For a Kenya marketplace that needs M-Pesa and cards, **Paystack Payments Kenya Limited is the first provider to approach for approval** because it is listed in CBK's 17 December 2026 directory and its Kenya docs describe M-Pesa, subaccounts, split payments and transfers. However, its M-Pesa refund guidance is support-assisted, and split payments settle when the payment settles; neither proves a 72-hour conditional hold. Flutterwave remains a technical candidate with a refund and settlement adapter in the code, but its Kenyan contracting entity and regulatory arrangement must be confirmed in writing. Neither provider is approved for ONE MARKET yet.
 
 Keep **Safaricom Daraja as a direct M-Pesa alternative or later specialist integration**. STK Push can collect into a merchant shortcode, but it does not by itself provide multi-vendor settlement, delayed release, or a complete marketplace refund/payout lifecycle. B2C disbursement needs a separate approved disbursement arrangement.
 
@@ -96,3 +98,8 @@ With ONE MARKET's target **5%** platform fee, the indicative gross remainder bef
 - [Safaricom Daraja FAQs](https://developer.safaricom.co.ke/faqs)
 - [Central Bank of Kenya — National Payments System](https://www.centralbank.go.ke/national-payments-system/)
 - [Kenya National Payment System Act 2011](https://centralbank.go.ke/wp-content/uploads/media/NATIONAL-PAYMENT-SYSTEM-ACT-No-39-of-2011-21.pdf)
+
+
+## Regulatory directory update
+
+The CBK 17 December 2026 directory lists Paystack Payments Kenya Limited as a payment gateway provider for processing payments on behalf of merchants. Flutterwave was not found by name in the same directory search. This is a screening observation, not a conclusion that Flutterwave cannot lawfully serve Kenyan merchants: request the exact Kenyan contracting entity and any local PSP partner and verify the approved scope directly with CBK before contracting. See [Kenya provider and legal approval pack](./KENYA-PROVIDER-LEGAL-APPROVAL-PACK.md).
