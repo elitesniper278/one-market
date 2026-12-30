@@ -51,3 +51,14 @@ assert.match(authRoutes, /router\.post\("\/password\/change",requireAuth/);
 assert.match(authRoutes, /current_password_invalid/);
 assert.match(authRoutes, /req\.session\.regenerate/);
 assert.match(authRoutes, /account_password_changed/);
+
+assert.match(auth, /authVersion/);
+assert.match(auth, /req\.session\.authVersion !== user\.authVersion/);
+assert.match(authRoutes, /router\.post\("\/password\/forgot",recoveryLimiter/);
+assert.match(authRoutes, /router\.post\("\/password\/reset",recoveryLimiter/);
+assert.match(authRoutes, /tokenHash:hashToken\(raw\)/);
+assert.match(authRoutes, /expiresAt/);
+assert.match(authRoutes, /emailVerifiedAt/);
+assert.match(payments, /refund\.completed/);
+assert.match(workflows, /provider-submit/);
+assert.match(workflows, /admin\/provider\/settlements/);
