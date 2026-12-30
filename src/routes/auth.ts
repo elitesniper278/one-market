@@ -55,19 +55,20 @@ router.post("/password/change",requireAuth,async(req,res,next)=>{try{
  const valid=await argon2.verify(user.passwordHash,input.currentPassword).catch(()=>false);
  if(!valid)return res.status(403).json({error:"current_password_invalid"});
  const passwordHash=await argon2.hash(input.newPassword,{type:argon2.argon2id,memoryCost:19456,timeCost:2,parallelism:1});
- await prisma.$transaction(async db=>{const changed=await db.user.update({where:{id:user.id},data:{passwordHash,authVersion:{increment:1}},select:{authVersion:true}});await db.auditEvent.create({data:{actorId:user.id,action:"account_password_changed",targetType:"User",targetId:user.id}});});
+ const newAuthVersion=await prisma.$transaction(async db=>{const changed=await db.user.update({where:{id:user.id},data:{passwordHash,authVersion:{increment:1}},select:{authVersion:true}});await db.auditEvent.create({data:{actorId:user.id,action:"account_password_changed",targetType:"User",targetId:user.id}});return changed.authVersion;});
  const userId=req.session.userId!;
  await new Promise<void>((resolve,reject)=>req.session.regenerate(err=>err?reject(err):resolve()));
- req.session.userId=userId;
+ req.session.userId=userId;req.session.authVersion=newAuthVersion;
  await new Promise<void>((resolve,reject)=>req.session.save(err=>err?reject(err):resolve()));
  res.setHeader("Cache-Control","no-store");
- res.json({changed:true,message:"Password changed and this session renewed. A verified recovery channel is not yet configured, so lost-password reset remains unavailable."});
+ res.json({changed:true,message:"Password changed. Other sessions have been revoked."});
 }catch(e){next(e);}});
 
 router.post("/email/verification/request",requireAuth,recoveryLimiter,async(req,res,next)=>{try{
  const user=await prisma.user.findUnique({where:{id:req.session.userId!},select:{id:true,email:true,emailVerifiedAt:true}});
  if(!user)return res.status(404).json({error:"account_unavailable"});
  if(user.emailVerifiedAt)return res.json({message:"Email is already verified."});
+ if(!process.env.RESEND_API_KEY||!process.env.AUTH_EMAIL_FROM)return res.status(503).json({error:"email_delivery_not_configured"});
  const raw=randomBytes(32).toString("base64url");const tokenHash=hashToken(raw);const expiresAt=new Date(Date.now()+30*60*1000);
  await prisma.$transaction(async db=>{await db.authToken.updateMany({where:{userId:user.id,purpose:"VERIFY_EMAIL",consumedAt:null},data:{consumedAt:new Date()}});await db.authToken.create({data:{userId:user.id,purpose:"VERIFY_EMAIL",tokenHash,expiresAt}});});
  const url=`${process.env.APP_ORIGIN}/verify-email.html?token=${encodeURIComponent(raw)}`;
