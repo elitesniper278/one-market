@@ -129,7 +129,7 @@ router.get("/conversations/:id/events", requireAuth, async (req, res, next) => {
       if (heartbeat) clearInterval(heartbeat);
     };
     res.on("close", stopStream);
-    heartbeat = setInterval(() => { if (!closed) res.write(": keep-alive\\n\\n"); }, 20000);
+    heartbeat = setInterval(() => { if (!closed) res.write(": keep-alive\n\n"); }, 20000);
     poll = setInterval(async () => {
       if (closed || checking) return;
       checking = true;
@@ -151,7 +151,6 @@ router.get("/conversations/:id/events", requireAuth, async (req, res, next) => {
         res.write("event: stream-error\ndata: {}\n\n");
         stopStream();
         res.end();
-        closed = true;
       } finally { checking = false; }
     }, 2000);
     req.on("close", stopStream);
