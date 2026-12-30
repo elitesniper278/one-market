@@ -115,3 +115,10 @@ The Income Tax Act 2026 consolidation defines a digital marketplace and includes
 ## Regulatory directory update
 
 The CBK 17 December 2026 directory lists Paystack Payments Kenya Limited as a payment gateway provider for processing payments on behalf of merchants. Flutterwave was not found by name in the same directory search. This is a screening observation, not a conclusion that Flutterwave cannot lawfully serve Kenyan merchants: request the exact Kenyan contracting entity and any local PSP partner and verify the approved scope directly with CBK before contracting. See [Kenya provider and legal approval pack](./KENYA-PROVIDER-LEGAL-APPROVAL-PACK.md).
+
+### ODPC registration — determine the exemption rather than assume it
+
+The ODPC's published FAQ says controllers/processors are generally required to register, but an exemption may apply where **both** annual turnover/revenue is below KES 5 million **and** headcount is fewer than 10. The FAQ also lists categories that are not exempt regardless of size, including financial services and transport services. It further states that an organisation acting as both controller and processor must submit two separate applications and pay two fees. ONE MARKET must obtain Kenyan privacy counsel's classification of its marketplace, payment, freight and inspection activities and confirm the current ODPC position before relying on the small-entity exemption. The ODPC FAQ lists KES 4,000 for the micro/small category and a KES 50 convenience fee for M-Pesa/card payment; do not assume the fee tier until eligibility is confirmed.
+
+ODPC source: https://odpc.go.ke/faqs/
+
