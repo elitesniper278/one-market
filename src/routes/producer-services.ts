@@ -33,6 +33,27 @@ async function sendProviderNotification(channel: string, to: string, message: st
   return String(recipient.messageId||recipient.status);
  }
  if(channel === "WHATSAPP") {
+  if(process.env.WHATSAPP_PROVIDER === "meta_cloud") {
+   const token=process.env.WHATSAPP_API_TOKEN||"";
+   const phoneNumberId=process.env.WHATSAPP_PHONE_NUMBER_ID||"";
+   const version=process.env.WHATSAPP_GRAPH_API_VERSION||"";
+   if(!token||!/^\\d+$/.test(phoneNumberId)||!/^v\\d+\\.\\d+$/.test(version)) throw new Error("whatsapp_meta_cloud_not_configured");
+   let templateMap:any={};
+   try{templateMap=JSON.parse(process.env.WHATSAPP_TEMPLATE_MAP||"{}")}catch{throw new Error("whatsapp_template_map_invalid")};
+   const approvedTemplate=String(templateMap[template]||"");
+   if(!/^[a-z0-9_]{2,512}$/.test(approvedTemplate)) throw new Error("whatsapp_approved_template_missing");
+   const response=await fetch(`https://graph.facebook.com/${version}/${phoneNumberId}/messages`,{
+    method:"POST",
+    headers:{Authorization:`Bearer ${token}`,"Content-Type":"application/json"},
+    body:JSON.stringify({messaging_product:"whatsapp",recipient_type:"individual",to:phoneE164(to).replace("+",""),type:"template",template:{name:approvedTemplate,language:{code:process.env.WHATSAPP_TEMPLATE_LANGUAGE||"en"},components:[{type:"body",parameters:[{type:"text",text:message.slice(0,1024)}]}]}}),
+    signal:AbortSignal.timeout(15000)
+   });
+   const text=await response.text(); if(!response.ok) throw new Error(`whatsapp_meta_http_${response.status}`);
+   let data:any={}; try{data=JSON.parse(text)}catch{throw new Error("whatsapp_meta_invalid_response")};
+   const messageId=data?.messages?.[0]?.id;
+   if(!messageId) throw new Error("whatsapp_meta_message_not_accepted");
+   return String(messageId);
+  }
   if(process.env.WHATSAPP_PROVIDER !== "http" || !process.env.WHATSAPP_API_URL || !process.env.WHATSAPP_API_TOKEN) throw new Error("whatsapp_provider_not_configured");
   const response = await fetch(process.env.WHATSAPP_API_URL,{method:"POST",headers:{Authorization:`Bearer ${process.env.WHATSAPP_API_TOKEN}`,"Content-Type":"application/json"},body:JSON.stringify({to:phoneE164(to),message,template}),signal:AbortSignal.timeout(15000)});
   const text=await response.text(); if(!response.ok) throw new Error(`whatsapp_provider_http_${response.status}`);
