@@ -1,0 +1,98 @@
+# ONE MARKET — Kenya payment-provider readiness
+
+**Review date:** 30 December 2026  
+**Decision state:** Research complete; production provider selection and live collections remain disabled.
+
+## Executive recommendation
+
+Keep `PAYMENT_PROVIDER=disabled` until the business has completed merchant onboarding, KYC, provider approval, the refund/chargeback agreement, and sandbox-to-production certification.
+
+For a Kenya marketplace that needs both M-Pesa and cards, **Flutterwave is the stronger first provider to evaluate** because its Kenya documentation lists card and mobile-money collections, marketplace subaccounts/split payments, and refund APIs. This is not approval to enable it: confirm in writing that ONE MARKET's exact marketplace model, vendor onboarding, split settlement, payout timing and dispute liability are supported.
+
+Keep **Safaricom Daraja as a direct M-Pesa alternative or later specialist integration**. STK Push can collect into a merchant shortcode, but it does not by itself provide multi-vendor settlement, delayed release, or a complete marketplace refund/payout lifecycle. B2C disbursement needs a separate approved disbursement arrangement.
+
+## Provider comparison
+
+| Capability | Flutterwave Kenya | Safaricom Daraja |
+|---|---|---|
+| Customer collection | Cards and mobile money (including M-Pesa/Airtel Money) documented for Kenyan merchants | M-Pesa STK Push / Lipa na M-Pesa Online |
+| Marketplace vendor split | Split payments to configured subaccounts documented | No marketplace split/custody feature established in the current STK Push integration |
+| Refunds | Refund API; partial refunds require dashboard enablement; refund states must be reconciled | Reversal/disbursement processes are separate; Safaricom's B2C FAQ says B2C reversals are not supported via API and require manual portal handling |
+| Seller payout | Bank and mobile-money transfers documented; fees and eligibility apply | B2C disbursement is a separate product requiring a B2C short code/account and utility balance |
+| Delayed seller release / escrow | Split payments settle on provider schedules; no evidence that ordinary split payments provide a configurable 3-day conditional hold | Not provided by STK Push |
+| Current ONE MARKET code | Hosted checkout, webhook verification, and transaction verification groundwork exists; provider credentials absent | Sandbox STK Push client and callback checks exist; no production credentials or completed live certification |
+
+## Published Flutterwave Kenya costs to model
+
+The public Kenya pricing page currently lists:
+- Local cards: **3.2%** per transaction.
+- Local wallets/mobile money: **2.9%** per transaction.
+- Bank or mobile-money transfers: **KES 100** per transfer.
+- Prices exclude VAT and other applicable taxes.
+
+With ONE MARKET's target **5%** platform fee, the indicative gross remainder before tax, refunds, chargebacks, settlement/transfer fees, support, fraud losses and operating costs is only about **1.8% for local cards** and **2.1% for mobile money**. Model the KES 100 transfer cost separately; it can materially affect small seller payouts. Obtain a written commercial quote before final pricing.
+
+## Refund and dispute implications
+
+### Flutterwave
+- The refund endpoint uses the original transaction ID.
+- Partial refunds must first be enabled in the merchant dashboard.
+- A refund API response marked `completed` can mean initiated and pending disbursement; it is not proof the customer has received the funds.
+- The provider documents different completion windows by payment rail. ONE MARKET must retain the provider refund reference and reconcile final status before marking a customer refund as paid.
+- The merchant remains responsible for merchant vetting and chargeback/dispute handling under the provider agreement.
+
+### Daraja
+- STK Push callbacks are asynchronous. A successful initiation response is not proof of payment.
+- Use the callback plus transaction-status/reconciliation process; never trust the browser redirect.
+- The current Daraja client is sandbox-only by design.
+- Safaricom's B2C documentation requires a B2C disbursement account/short code for production bulk disbursement. Its FAQ states B2C reversals are not supported through the API and must be handled manually through the M-Pesa portal. This makes automated marketplace refunds and seller payouts more operationally difficult.
+
+## Legal and funds-flow guardrails
+
+- Kenya's National Payment System Act 2011 contains an authorization requirement for persons conducting payment-service-provider business. Do not have ONE MARKET receive, store, pool, or transmit customer money as though it were a wallet or escrow service without Kenyan legal advice and the necessary regulated arrangement.
+- Use a provider-approved marketplace/subaccount/settlement arrangement or another appropriately licensed trust/safeguarding structure. Confirm in writing who is the merchant of record, who holds funds, who bears chargebacks, how disputes pause settlement, and how refunds are funded.
+- The National Payment System Bill 2026 is a legislative proposal and must not be treated as enacted law without checking its current status. Ask Kenyan payments counsel to review the applicable Act, Regulations, CBK directions, consumer protection, data protection, tax and marketplace terms.
+- Do not describe ordinary split settlement as escrow or promise that payment is held for exactly 3 days unless the provider contract and technical product explicitly support that rule.
+
+## ONE MARKET technical readiness checklist
+
+### Already present in source
+- Integer minor-unit amount calculations.
+- Buyer ownership check before checkout.
+- Server-side Flutterwave transaction verification against exact transaction reference, currency and amount.
+- Daraja callback token and source-IP allowlist checks, checkout-ID lookup, exact KES amount and receipt validation.
+- Idempotent order transition gate for payment success.
+- Provider-neutral refund requests, approval/rejection, and manual provider-reference reconciliation.
+- Live payment feature gate and Kenya country/legal approval flags.
+
+### Must be completed before live payment activation
+1. Select a provider and obtain written approval for the marketplace model and all intended collection/payout flows.
+2. Complete business KYC, beneficial-owner checks, settlement-account approval, vendor/subaccount KYC and provider contracts.
+3. Obtain production keys and configure them only in the hosting secret manager.
+4. Complete provider sandbox tests for successful, failed, pending, duplicate, mismatched amount/currency, delayed callback, missing callback, timeout, refund, partial refund and chargeback scenarios.
+5. Implement and test provider refund initiation and final-status reconciliation; do not mark a refund successful from an initiation response.
+6. Define seller settlement and dispute-hold mechanics with the provider. The 72-hour order completion worker currently changes order workflow status only; it does not release funds.
+7. Reconcile provider settlements against payment attempts, refunds, fees, chargebacks and seller ledger entries.
+8. Complete Kenyan legal, tax, consumer-protection, privacy and operational approval; then enable the relevant `CountryGate` flags.
+9. Run separate buyer/seller end-to-end tests in a dedicated test environment and complete a controlled production pilot with low transaction limits and daily reconciliation.
+
+## Current configuration
+
+- Keep `PAYMENT_PROVIDER=disabled`.
+- Daraja environment remains sandbox.
+- No production credentials, provider approvals, vendor subaccounts or contracted escrow/safeguarding arrangement are recorded.
+- Do not activate live checkout or seller payouts until the checklist above is signed off.
+
+## Primary references
+
+- [Flutterwave Kenya pricing](https://flutterwave.com/ke/pricing)
+- [Flutterwave Kenya onboarding requirements](https://www.flutterwave.com/ke/support/onboarding/onboarding-requirements-for-using-flutterwave-in-kenya)
+- [Flutterwave split payments](https://developer.flutterwave.com/docs/split-payments)
+- [Flutterwave refunds](https://developer.flutterwave.com/docs/payment-operations/refunds)
+- [Flutterwave merchant service agreement](https://flutterwave.com/ke/merchant-service-agreement)
+- [Safaricom Daraja developer portal](https://developer.safaricom.co.ke/)
+- [Safaricom Daraja B2C API](https://developer.safaricom.co.ke/apis/BusinessToCustomer)
+- [Safaricom Daraja transaction status API](https://developer.safaricom.co.ke/apis/TransactionStatus)
+- [Safaricom Daraja FAQs](https://developer.safaricom.co.ke/faqs)
+- [Central Bank of Kenya — National Payments System](https://www.centralbank.go.ke/national-payments-system/)
+- [Kenya National Payment System Act 2011](https://centralbank.go.ke/wp-content/uploads/media/NATIONAL-PAYMENT-SYSTEM-ACT-No-39-of-2011-21.pdf)
