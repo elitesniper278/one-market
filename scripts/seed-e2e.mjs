@@ -40,13 +40,17 @@ try {
       stock: 10, minimumOrderQuantity: 1, orderMultiple: 1, unitLabel: "test item", status: "ACTIVE"
     }
   });
-  const order = await prisma.order.create({
-    data: {
-      buyerId: buyer.id, sellerId: seller.id, countryCode: "KE", currency: "KES",
+  await prisma.orderItem.deleteMany({ where: { orderId: "one-market-e2e-order" } });
+  await prisma.delivery.deleteMany({ where: { orderId: "one-market-e2e-order" } });
+  const order = await prisma.order.upsert({
+    where: { id: "one-market-e2e-order" },
+    create: {
+      id: "one-market-e2e-order", buyerId: buyer.id, sellerId: seller.id, countryCode: "KE", currency: "KES",
       subtotalMinor: 150000n, commissionBps: 500, commissionMinor: 7500n,
       status: "PENDING_PAYMENT", provider: "PILOT_NO_PAYMENT",
       items: { create: { listingId: listing.id, titleSnapshot: listing.title, unitPriceMinor: 150000n, quantity: 1 } }
-    }
+    },
+    update: { buyerId: buyer.id, sellerId: seller.id, countryCode: "KE", currency: "KES", subtotalMinor: 150000n, commissionBps: 500, commissionMinor: 7500n, status: "PENDING_PAYMENT", provider: "PILOT_NO_PAYMENT", providerPaymentRef: null, deliveryEvidenceAt: null, buyerConfirmedAt: null, items: { create: { listingId: listing.id, titleSnapshot: listing.title, unitPriceMinor: 150000n, quantity: 1 } } }
   });
   console.log(JSON.stringify({
     buyerEmail, sellerEmail, orderId: order.id,
