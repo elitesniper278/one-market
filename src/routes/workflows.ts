@@ -96,13 +96,8 @@ router.post("/buyer/orders/:id/cancel-paid",requireAuth,async(req,res,next)=>{tr
   res.json({orderId:order.id,status:"CANCELLED",refundRequestId:result.id,refundStatus:result.status,providerActionRequired:true,message:"Order cancelled before dispatch and stock restored. The refund is requested, not yet paid; operations must process it through the payment provider."});
 }catch(e:any){if(e?.message==="refund_already_open")return res.status(409).json({error:"refund_already_open"});if(e?.message==="paid_order_state_changed")return res.status(409).json({error:"paid_order_state_changed"});next(e);}});
  
-router.post("/buyer/orders/:id/confirm",requireAuth,async(req,res,next)=>{try{
-  const order=await prisma.order.findFirst({where:{id:String(req.params.id),buyerId:req.session.userId,status:"DELIVERED"},select:{id:true}});
-  if(!order)return res.status(404).json({error:"delivered_order_not_found"});
-  const changed=await prisma.order.updateMany({where:{id:order.id,status:"DELIVERED"},data:{status:"COMPLETED",buyerConfirmedAt:new Date()}});
-  if(changed.count!==1)return res.status(409).json({error:"order_state_changed"});
-  res.json({orderId:order.id,status:"COMPLETED",message:"Order completion recorded. Seller funds are not automatically released by this action."});
-}catch(e){next(e);}});
+// Completion is only permitted through the seller's 4-digit delivery-code redemption.
+router.post("/buyer/orders/:id/confirm",requireAuth,async(_req,res)=>res.status(410).json({error:"seller_delivery_code_required",message:"The seller must enter the buyer's 4-digit code after delivery."}));
 
 const disputeSchema=z.object({reason:z.string().trim().min(10).max(2000),evidenceJson:z.any().optional()}).strict();
 router.post("/buyer/orders/:id/disputes",requireAuth,async(req,res,next)=>{try{
