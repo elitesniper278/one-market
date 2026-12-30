@@ -28,8 +28,8 @@ export function requireRole(...roles: Array<"CUSTOMER" | "SELLER" | "MODERATOR" 
       const userId = req.session.userId;
       if (!userId) return res.status(401).json({ error: "authentication_required" });
       // Never authorize a privileged action from a role cached in a session.
-      const user = await prisma.user.findUnique({ where: { id: userId }, select: { role: true, disabledAt: true } });
-      if (!user || user.disabledAt) {
+      const user = await prisma.user.findUnique({ where: { id: userId }, select: { role: true, disabledAt: true, authVersion: true } });
+      if (!user || user.disabledAt || req.session.authVersion !== user.authVersion) {
         await new Promise<void>((resolve) => req.session.destroy(() => resolve()));
         res.clearCookie("om.sid", { path: "/" });
         return res.status(401).json({ error: "account_unavailable" });
