@@ -20,20 +20,25 @@ Authenticated users can call `POST /api/auth/password/change` with `currentPassw
 
 This is **password change**, not lost-password recovery.
 
-## Why lost-password recovery remains disabled
+## Verified-email recovery implemented; sender setup pending
 
-A secure reset needs a recovery destination that has already been verified and can be proven to belong to the account. The current account schema has no verified phone timestamp or verified-email delivery workflow, and the deployment has no configured email/SMS recovery sender. The phone number supplied at registration is not proof of ownership.
+The code now includes:
+- Authenticated email-verification request and one-time confirmation endpoints.
+- Password-reset request with a generic response to avoid account enumeration.
+- 256-bit random reset/verification tokens; only SHA-256 hashes are stored.
+- 30-minute expiry, one-time use and superseding of older outstanding tokens.
+- Rate limiting on verification and recovery endpoints.
+- Argon2id password hashing and audit events.
+- `authVersion` session invalidation: a successful reset revokes all existing sessions; password change rotates the current session and invalidates other sessions.
+- User-facing verification and reset pages, plus a recovery link on the marketplace.
 
-Do not send reset links or OTPs to unverified contact details. Do not let an administrator reset an account based only on a caller's name, email address or order history.
+Email is sent through the Resend HTTP API. The live service still has no `RESEND_API_KEY` or `AUTH_EMAIL_FROM` configured, and no verified sending domain is recorded. To activate it, verify a domain in Resend, create a restricted API key, then add `RESEND_API_KEY` and `AUTH_EMAIL_FROM` to the Render service environment. Never put the key in source control or browser code. After deploying those settings, sign in to the marketplace and choose **Send email verification link**. Password recovery is only enabled for accounts whose email has been verified.
 
-## Required before lost-password recovery can launch
+The phone number entered at registration is not considered verified. SMS recovery remains disabled until a provider, sender ID, consent process and phone-verification flow are approved. Do not send recovery codes to unverified phone numbers.
 
-1. Verify an email address or mobile number before allowing it to become a recovery factor.
-2. Add single-use, short-lived, hashed reset challenges with attempt limits, expiry and replay protection.
-3. Use a contracted delivery provider, approved templates and abuse/rate limits; never log OTPs or reset tokens.
-4. Invalidate all existing sessions after a successful reset, not just the current browser session.
-5. Notify the account's previously verified channels after recovery and provide a way to report an unauthorized reset.
-6. Add MFA or passkeys for administrators and sensitive money operations.
-7. Add tested recovery, enumeration, brute-force, replay, race-condition and session-revocation cases.
+## Remaining security work
 
-Until these controls and a verified sender are deployed, accounts whose owners have lost their password require a separately verified support process; automated reset is not available.
+1. Configure and verify the Resend sender domain and run end-to-end verification/reset tests using dedicated test accounts.
+2. Add MFA or passkeys for administrators and sensitive money operations.
+3. Add a security notification to a previously verified channel after a password reset, once delivery configuration is active.
+4. Run recovery enumeration, brute-force, replay, expiry, concurrent-use and session-revocation tests in staging.
