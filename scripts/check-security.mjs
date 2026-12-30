@@ -26,4 +26,5 @@ assert.match(assurance, /status: "DELIVERED", refundRequests: \{ none: refundBlo
 assert.match(assurance, /status: "DELIVERED" \}\s*\}\);/);
 const marketplace = readFileSync("public/js/marketplace.js", "utf8");
 assert.match(marketplace, /codeInput\.maxLength=4/);
-assert.doesNotMatch(marketplace, /Confirm receipt/);\nassert.match(marketplace, /kind==='Sales'&&order.status==='DELIVERED'.*codeInput\.maxLength=4/);
+assert.doesNotMatch(marketplace, /Confirm receipt/);
+assert.match(marketplace, /kind==='Sales'&&order.status==='DELIVERED'.*codeInput\.maxLength=4/);
