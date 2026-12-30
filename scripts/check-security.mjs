@@ -107,3 +107,11 @@ console.log("Realtime messaging reconnect check passed: native EventSource retry
 assert.match(messageRoutes, /res\.on\("close", stopStream\)/);
 assert.doesNotMatch(messageRoutes, /req\.on\("close", stopStream\)/);
 console.log("SSE lifecycle check passed: response close owns stream cleanup.");
+
+assert.match(producerServices, /partner_due_diligence_incomplete/);
+assert.match(producerServices, /operational_partner_due_diligence_recorded/);
+assert.match(producerServices, /legalEntityVerifiedAt/);
+assert.match(producerServices, /pilotPassedAt/);
+assert.match(adminJs, /Record due diligence/);
+assert.match(adminJs, /Due diligence:/);
+console.log("Operational partner activation checks passed: evidence checklist and admin controls are required.");
