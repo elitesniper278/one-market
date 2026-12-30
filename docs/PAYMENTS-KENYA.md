@@ -41,3 +41,8 @@ The 5% is recorded as the marketplace commission calculation on the order; it is
 
 ## Seller ledger and payout controls
 The app keeps an internal ledger. A completed order does not itself create an available seller balance. Operations must reconcile the provider's actual settlement first, then use the settlement reconciliation endpoint. Sellers may request a payout against reconciled balances; staff review and execute the transfer with a separately approved provider. The app records the external transfer reference after confirmation. No funds are held in escrow by this software.
+
+
+## Regulatory approval status (30 December 2026)
+
+Paystack Payments Kenya Limited appears in CBK's 17 December 2026 authorized-PSP directory for merchant payment processing. Flutterwave was not found by name in that directory search, so its Kenyan contracting entity and any local PSP partner require written verification. Paystack's Kenya docs cover M-Pesa, subaccounts and transfers, but its split payment settlement is not a conditional escrow hold and its M-Pesa refunds may require provider support. No provider has approved ONE MARKET's marketplace funds flow yet. See `docs/KENYA-PROVIDER-LEGAL-APPROVAL-PACK.md`.
