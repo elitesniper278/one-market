@@ -35,3 +35,17 @@ assert.match(assurance, /sellerPayoutTriggered: false/);
 
 assert.match(assurance, /status: \{ in: \["PAID", "ACCEPTED"\] \}, updatedAt: \{ lt: cutoff \}/);
 assert.match(assurance, /where: \{ id: order.id, status: order.status \}, data: \{ status: "CANCELLED" \}/);
+
+assert.match(workflows, /refund_request_must_be_resolved_first/);
+assert.match(workflows, /refundRequests:\{none:\{status:\{in:\["REQUESTED","UNDER_REVIEW","APPROVED","PROCESSING"\]\}\}\}/);
+const producerServices = readFileSync("src/routes/producer-services.ts", "utf8");
+assert.match(producerServices, /\/admin\/operations-queues/);
+assert.match(producerServices, /coldChainUnassigned/);
+const authRoutes = readFileSync("src/routes/auth.ts", "utf8");
+assert.match(authRoutes, /current_password_invalid/);
+assert.match(authRoutes, /account_password_changed/);
+assert.match(authRoutes, /req\.session\.regenerate/);
+const adminJs = readFileSync("public/js/admin.js", "utf8");
+assert.match(adminJs, /renderOperationsQueues/);
+assert.match(adminJs, /Assign carrier/);
+assert.match(adminJs, /Assign inspector/);
