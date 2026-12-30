@@ -58,3 +58,9 @@ assert.match(workflows, /PROCESSING"\]\}\},include:\{order:\{select:/);
 const assuranceSource = readFileSync("src/routes/assurance.ts", "utf8");
 assert.match(assuranceSource, /router\.post\("\/admin\/money\/:kind\/:id\/done", \.\.\.owner/);
 assert.match(adminJs, /Submit Flutterwave refund/);
+
+const flutterwaveClient = readFileSync("src/flutterwave-client.ts", "utf8");
+assert.match(flutterwaveClient, /callbackurl/);
+assert.match(flutterwaveClient, /\/refunds\//);
+assert.match(workflows, /provider-reconcile/);
+assert.match(adminJs, /Check provider status/);
