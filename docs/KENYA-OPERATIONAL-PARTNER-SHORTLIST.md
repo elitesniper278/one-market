@@ -6,7 +6,7 @@
 
 | Candidate | Potential fit | Public contact / location | Questions before onboarding |
 |---|---|---|---|
-| BigCold Kenya Ltd | Temperature-controlled storage and logistics; Nairobi and Naivasha footprint | Mombasa Road, Nairobi; +254 111 942399; services@bigcold.com; https://www.bigcold.com/ | Which counties/routes are covered? Own fleet or subcontracted? Temperature telemetry, excursions, insurance, food-safety controls, rates, SLAs, claims and API/webhook options? |
+| BigCold Kenya Ltd | Temperature-controlled storage, frozen/chilled/ambient handling, fulfillment and short-haul/last-mile distribution; Nairobi and Naivasha footprint | Modern Reliance Industries Complex, Mombasa Road, Nairobi; +254 111 942399; services@bigcold.com; https://www.bigcold.com/contact | Confirm exact counties/routes, minimum volumes, available fleet, temperature telemetry access, excursion alerts, insurance, rate card, SLA and API/TMS integration. |
 | Cold Solutions Kenya | Cold storage, freight and temperature-controlled logistics; Tatu City and Mombasa corridor | Tatu City, Kiambu; +254 793 335555; | Available capacity, refrigerated transport coverage, product classes, temperature records, handling standards, insurance and integration options? |
 | Airflo Ltd | Perishable export logistics and cold-chain handling around JKIA | Cargo Handling Area, JKIA, Nairobi; https://www.airflo.co.ke/ | Domestic distribution versus export-only scope, cold-room/vehicle capacity, chain-of-custody, service regions, liability and booking interface? |
 
@@ -14,8 +14,8 @@
 
 | Candidate | Potential fit | Public contact / location | Questions before onboarding |
 |---|---|---|---|
-| SGS Kenya | Agricultural commodity sampling, quality/quantity inspection, testing and certification | Victoria Towers, Kilimanjaro Road, Nairobi; +254 709 633400; https://www.sgs.com/en-ke/service-groups/agricultural-commodities-inspection | Which produce categories and counties? Accreditation/scope per test, sampling protocols, turnaround, report verification, conflict-of-interest policy and pricing? |
-| Pevco Kenya Ltd | Commodity and industrial inspection, testing and certification; agriculture and international commodity trade | https://www.pevcok.com/ | Current accreditation and scope, produce grades covered, regional field inspectors, report format, sampling chain-of-custody and pricing? |
+| SGS Kenya | Agricultural commodity sampling, quality/quantity inspection, pre-shipment inspection, damage surveys and analytical testing | Victoria Towers, Kilimanjaro Road, Nairobi; +254 709 633400; https://www.sgs.com/en-ke/services/quality-and-quantity-inspection-for-agricultural-commodities | Obtain current Kenya accreditation/scope evidence for each produce category and test, county coverage, sampling protocols, report verification, turnaround, independence and pricing. |
+| Pevco Kenya Ltd | Publicly advertises fresh-produce inspections (including fruits and vegetables), grading checks, weight/diameter/defect checks, temperature/condition observations and photo reports; also commodity sampling/testing | Global enquiries: info.Global@pevcok.com; operations: info.operations@pevcok.com (verify before use); https://www.pevcok.com/fresh.php | Request current accreditation certificates and scope, inspector competency, counties, grading matrix, calibration records, sample custody, report verification, liability and pricing. |
 | Control Union Kenya (CUC & Inspections Kenya Ltd) | Commodity inspection, verification and assurance | 22 School Lane, Nairobi; +254 729 728995; https://www.controlunion.com/ | Exact Kenyan legal entity, accreditation/scope, product coverage, sampling and grading standards, turnaround and service regions? |
 
 ## Mandatory onboarding checklist
@@ -46,8 +46,9 @@ Do not set a partner to ACTIVE in ONE MARKET solely because its name appears her
 - BigCold Kenya: https://www.bigcold.com/
 - Cold Solutions Kenya: https://coldsolutionskenya.com/
 - Airflo Kenya: https://www.airflo.co.ke/
-- SGS Kenya agricultural commodity inspections: https://www.sgs.com/en-ke/service-groups/agricultural-commodities-inspection
-- Pevco Kenya: https://www.pevcok.com/
+- SGS Kenya agricultural quality/quantity inspection: https://www.sgs.com/en-ke/services/quality-and-quantity-inspection-for-agricultural-commodities
+- Pevco Kenya fresh produce inspection: https://www.pevcok.com/fresh.php
+- Pevco Kenya commodity inspection: https://pevcok.com/agri-commodity.php
 - Control Union: https://www.controlunion.com/
 
 **Next gate:** owner-approved outreach, written quotations, credential verification, a small pilot and legal review before changing partner status to ACTIVE.
