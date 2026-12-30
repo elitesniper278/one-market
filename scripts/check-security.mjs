@@ -69,3 +69,7 @@ assert.match(payments, /isV3RefundWebhook/);
 assert.match(payments, /AmountRefunded/);
 assert.match(flutterwaveClient, /amountMinor % 100n/);
 assert.match(flutterwaveClient, /callbackurl/);
+
+assert.match(workflows, /provider-reference/);
+assert.match(adminJs, /Record provider refund ID/);
+assert.match(workflows, /submission-uncertain/);
