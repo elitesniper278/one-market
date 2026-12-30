@@ -153,7 +153,6 @@ router.get("/conversations/:id/events", requireAuth, async (req, res, next) => {
         res.end();
       } finally { checking = false; }
     }, 2000);
-    req.on("close", stopStream);
   } catch (error) { next(error); }
 });
 
