@@ -2,6 +2,7 @@ import { Router } from "express";
 import { z } from "zod";
 import { prisma } from "../db";
 import { requireAuth, requireRole } from "../security/auth";
+import { flutterwaveApiEnabled, initiateFlutterwaveRefund, listFlutterwaveSettlements } from "../flutterwave-client";
 
 const router = Router();
 const admin = requireAuth;
@@ -194,6 +195,38 @@ router.post("/admin/refunds/:id/decision",admin,isOwner,async(req,res,next)=>{tr
 }catch(e){next(e);}});
 
 // Settlement credit is an explicit reconciliation action, never inferred from checkout success.
+
+router.post("/admin/refunds/:id/provider-submit",admin,isOwner,async(req,res,next)=>{try{
+ if(!flutterwaveApiEnabled())return res.status(503).json({error:"flutterwave_refund_api_not_enabled"});
+ const refund=await prisma.refundRequest.findUnique({where:{id:String(req.params.id)},include:{order:{include:{payments:{where:{status:"SUCCESSFUL",provider:"flutterwave"},orderBy:{verifiedAt:"desc"},take:1}}}}});
+ if(!refund)return res.status(404).json({error:"refund_not_found"});
+ if(refund.status!=="APPROVED")return res.status(409).json({error:"refund_must_be_approved_first"});
+ if(refund.order.provider!=="flutterwave")return res.status(409).json({error:"refund_provider_not_supported_for_automatic_submission"});
+ const payment=refund.order.payments[0];if(!payment?.providerTransactionId||payment.status!=="SUCCESSFUL")return res.status(409).json({error:"verified_flutterwave_payment_required"});
+ const prior=await prisma.refundRequest.aggregate({where:{orderId:refund.orderId,id:{not:refund.id},status:{in:["PROCESSING","SUCCEEDED"]}},_sum:{amountMinor:true}});
+ if(refund.amountMinor+(prior._sum.amountMinor??0n)>refund.order.subtotalMinor)return res.status(409).json({error:"refund_exceeds_unreturned_order_amount"});
+ const claimed=await prisma.refundRequest.updateMany({where:{id:refund.id,status:"APPROVED"},data:{status:"PROCESSING",reviewerId:req.session.userId,decisionNote:"Provider refund submission initiated; final customer receipt awaits provider confirmation."}});
+ if(!claimed.count)return res.status(409).json({error:"refund_state_changed"});
+ try{
+  const result=await initiateFlutterwaveRefund({transactionId:payment.providerTransactionId,amountMinor:refund.amountMinor,refundId:refund.id});
+  await prisma.$transaction(async db=>{await db.refundRequest.updateMany({where:{id:refund.id,status:"PROCESSING"},data:{providerRefundId:result.providerRefundId,providerRefundRef:result.providerRefundRef,providerRefundStatus:result.status}});await db.auditEvent.create({data:{actorId:req.session.userId,action:"flutterwave_refund_submitted",targetType:"RefundRequest",targetId:refund.id,metadata:{providerRefundId:result.providerRefundId,providerRefundStatus:result.status}}});});
+  return res.status(202).json({refundId:refund.id,status:"PROCESSING",providerRefundId:result.providerRefundId,providerRefundRef:result.providerRefundRef,note:"Provider accepted the refund request. This is not proof the customer has received the money; await a final refund webhook or reconcile in the provider dashboard."});
+ }catch(error){
+  await prisma.auditEvent.create({data:{actorId:req.session.userId,action:"flutterwave_refund_submission_uncertain",targetType:"RefundRequest",targetId:refund.id,metadata:{note:"Provider response was not conclusive; do not retry until the provider dashboard is checked."}}});
+  return res.status(502).json({error:"provider_refund_submission_uncertain",note:"The refund remains PROCESSING to prevent duplicate submissions. Check the provider dashboard before taking further action."});
+ }
+}catch(e){next(e);}});
+router.get("/admin/provider/settlements",admin,isOwner,async(req,res,next)=>{try{
+ if(!flutterwaveApiEnabled())return res.status(503).json({error:"flutterwave_settlement_api_not_enabled"});
+ const query=z.object({from:z.string().regex(/^\\d{4}-\\d{2}-\\d{2}$/),to:z.string().regex(/^\\d{4}-\\d{2}-\\d{2}$/),page:z.coerce.number().int().min(1).max(100).default(1)}).strict().parse(req.query);
+ const from=new Date(`${query.from}T00:00:00.000Z`),to=new Date(`${query.to}T23:59:59.999Z`);
+ if(!Number.isFinite(from.getTime())||!Number.isFinite(to.getTime())||from>to||to.getTime()-from.getTime()>90*864e5)return res.status(400).json({error:"settlement_date_range_invalid"});
+ const result=await listFlutterwaveSettlements(query.from,query.to,query.page);
+ const rows=Array.isArray(result?.data)?result.data:[];
+ res.setHeader("Cache-Control","no-store, private");
+ res.json({provider:"flutterwave",page:query.page,settlements:rows.map((x:any)=>({id:String(x.id),status:x.status,currency:x.currency,grossAmount:x.gross_amount,netAmount:x.net_amount,appFee:x.app_fee,merchantFee:x.merchant_fee,refunds:x.refund,chargebacks:x.chargeback,transactionCount:x.transaction_count,transactionDate:x.transaction_date,processedDate:x.processed_date,disbursementReference:x.disburse_ref,destination:x.destination})),pageInfo:result?.meta?.page_info??null,note:"Read-only provider settlement data. Seller payouts are not initiated by this endpoint."});
+}catch(e){next(e);}});
+
 router.post("/admin/orders/:id/reconcile-settlement",admin,isOwner,async(req,res,next)=>{try{
   const input=z.object({providerSettlementReference:z.string().trim().min(5).max(150)}).strict().parse(req.body);
   const order=await prisma.order.findUnique({where:{id:String(req.params.id)},include:{seller:true}});if(!order||order.status!=="COMPLETED")return res.status(409).json({error:"completed_order_required"});
