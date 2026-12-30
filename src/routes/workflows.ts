@@ -212,9 +212,19 @@ router.post("/admin/refunds/:id/provider-submit",admin,isOwner,async(req,res,nex
   await prisma.$transaction(async db=>{await db.refundRequest.updateMany({where:{id:refund.id,status:"PROCESSING"},data:{providerRefundId:result.providerRefundId,providerRefundRef:result.providerRefundRef,providerRefundStatus:result.status}});await db.auditEvent.create({data:{actorId:req.session.userId,action:"flutterwave_refund_submitted",targetType:"RefundRequest",targetId:refund.id,metadata:{providerRefundId:result.providerRefundId,providerRefundStatus:result.status}}});});
   return res.status(202).json({refundId:refund.id,status:"PROCESSING",providerRefundId:result.providerRefundId,providerRefundRef:result.providerRefundRef,note:"Provider accepted the refund request. This is not proof the customer has received the money; await a final refund webhook or reconcile in the provider dashboard."});
  }catch(error){
-  await prisma.auditEvent.create({data:{actorId:req.session.userId,action:"flutterwave_refund_submission_uncertain",targetType:"RefundRequest",targetId:refund.id,metadata:{note:"Provider response was not conclusive; do not retry until the provider dashboard is checked."}}});
+  await prisma.refundRequest.updateMany({where:{id:refund.id,status:"PROCESSING"},data:{providerRefundStatus:"submission-uncertain",decisionNote:"Provider submission outcome was not conclusive. Check the provider dashboard before retrying."}});await prisma.auditEvent.create({data:{actorId:req.session.userId,action:"flutterwave_refund_submission_uncertain",targetType:"RefundRequest",targetId:refund.id,metadata:{note:"Provider response was not conclusive; do not retry until the provider dashboard is checked."}}});
   return res.status(502).json({error:"provider_refund_submission_uncertain",note:"The refund remains PROCESSING to prevent duplicate submissions. Check the provider dashboard before taking further action."});
  }
+}catch(e){next(e);}});
+
+
+router.post("/admin/refunds/:id/provider-reference",admin,isOwner,async(req,res,next)=>{try{
+ const input=z.object({providerRefundId:z.string().regex(/^\\d{1,10}$/)}).strict().parse(req.body);
+ const id=Number(input.providerRefundId);if(!Number.isSafeInteger(id)||id<1||id>2147483647)return res.status(400).json({error:"provider_refund_id_invalid"});
+ const changed=await prisma.refundRequest.updateMany({where:{id:String(req.params.id),status:"PROCESSING",providerRefundId:null},data:{providerRefundId:String(id),providerRefundStatus:"manual-reference-recorded"}});
+ if(!changed.count)return res.status(409).json({error:"refund_reference_cannot_be_changed"});
+ await prisma.auditEvent.create({data:{actorId:req.session.userId,action:"flutterwave_refund_reference_recorded",targetType:"RefundRequest",targetId:String(req.params.id),metadata:{providerRefundId:String(id)}}});
+ res.setHeader("Cache-Control","no-store, private");res.json({recorded:true,providerRefundId:String(id)});
 }catch(e){next(e);}});
 
 router.post("/admin/refunds/:id/provider-reconcile",admin,isOwner,async(req,res,next)=>{try{
