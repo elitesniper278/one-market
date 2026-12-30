@@ -2,7 +2,7 @@ import { Router } from "express";
 import { z } from "zod";
 import { prisma } from "../db";
 import { requireAuth, requireRole } from "../security/auth";
-import { flutterwaveApiEnabled, initiateFlutterwaveRefund, listFlutterwaveSettlements } from "../flutterwave-client";
+import { flutterwaveApiEnabled, fetchFlutterwaveRefund, initiateFlutterwaveRefund, listFlutterwaveSettlements } from "../flutterwave-client";
 
 const router = Router();
 const admin = requireAuth;
@@ -216,6 +216,27 @@ router.post("/admin/refunds/:id/provider-submit",admin,isOwner,async(req,res,nex
   return res.status(502).json({error:"provider_refund_submission_uncertain",note:"The refund remains PROCESSING to prevent duplicate submissions. Check the provider dashboard before taking further action."});
  }
 }catch(e){next(e);}});
+
+router.post("/admin/refunds/:id/provider-reconcile",admin,isOwner,async(req,res,next)=>{try{
+ if(!flutterwaveApiEnabled())return res.status(503).json({error:"flutterwave_refund_api_not_enabled"});
+ const refund=await prisma.refundRequest.findUnique({where:{id:String(req.params.id)}});
+ if(!refund)return res.status(404).json({error:"refund_not_found"});
+ if(refund.status!=="PROCESSING"||!refund.providerRefundId)return res.status(409).json({error:"provider_refund_not_processing"});
+ const data=await fetchFlutterwaveRefund(refund.providerRefundId);
+ if(!data||String(data.id)!==refund.providerRefundId)return res.status(502).json({error:"provider_refund_record_mismatch"});
+ const value=Number(data.amount_refunded);if(!Number.isFinite(value)||!Number.isSafeInteger(Math.round(value*100))||BigInt(Math.round(value*100))!==refund.amountMinor){await prisma.auditEvent.create({data:{actorId:req.session.userId,action:"flutterwave_refund_amount_mismatch",targetType:"RefundRequest",targetId:refund.id,metadata:{providerRefundStatus:String(data.status||"unknown")}}});return res.status(409).json({error:"provider_refund_amount_mismatch"});}
+ const providerStatus=String(data.status||"unknown").toLowerCase();
+ const finalSuccess=["completed-bank-transfer","completed-momo","completed-mpgs","completed-offline","completed-preauth"].includes(providerStatus);
+ const finalFailure=["failed","cancelled"].includes(providerStatus);
+ await prisma.$transaction(async db=>{
+  const changed=await db.refundRequest.updateMany({where:{id:refund.id,status:"PROCESSING",providerRefundId:refund.providerRefundId},data:{providerRefundStatus:providerStatus,status:finalSuccess?"SUCCEEDED":finalFailure?"FAILED":"PROCESSING",providerRefundRef:typeof data.flw_ref==="string"?data.flw_ref:refund.providerRefundRef}});
+  if(!changed.count)return;
+  await db.auditEvent.create({data:{actorId:req.session.userId,action:finalSuccess?"flutterwave_refund_confirmed":finalFailure?"flutterwave_refund_failed":"flutterwave_refund_status_reconciled",targetType:"RefundRequest",targetId:refund.id,metadata:{providerRefundStatus:providerStatus}}});
+  if(finalSuccess){const order=await db.order.findUnique({where:{id:refund.orderId},select:{subtotalMinor:true}});const totals=await db.refundRequest.aggregate({where:{orderId:refund.orderId,status:"SUCCEEDED"},_sum:{amountMinor:true}});if(order&&(totals._sum.amountMinor??0n)>=order.subtotalMinor)await db.order.updateMany({where:{id:refund.orderId,status:{not:"REFUNDED"}},data:{status:"REFUNDED"}});}
+ });
+ res.setHeader("Cache-Control","no-store, private");res.json({refundId:refund.id,status:finalSuccess?"SUCCEEDED":finalFailure?"FAILED":"PROCESSING",providerRefundStatus:providerStatus,note:finalSuccess?"Provider confirms refund payment completed.": "Provider has not confirmed final payment to the customer."});
+}catch(e){next(e);}});
+
 router.get("/admin/provider/settlements",admin,isOwner,async(req,res,next)=>{try{
  if(!flutterwaveApiEnabled())return res.status(503).json({error:"flutterwave_settlement_api_not_enabled"});
  const query=z.object({from:z.string().regex(/^\d{4}-\d{2}-\d{2}$/),to:z.string().regex(/^\d{4}-\d{2}-\d{2}$/),page:z.coerce.number().int().min(1).max(100).default(1)}).strict().parse(req.query);
