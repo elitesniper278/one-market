@@ -13,6 +13,10 @@ For a Kenya marketplace that needs M-Pesa and cards, **Paystack Payments Kenya L
 
 Keep **Safaricom Daraja as a direct M-Pesa alternative or later specialist integration**. STK Push can collect into a merchant shortcode, but it does not by itself provide multi-vendor settlement, delayed release, or a complete marketplace refund/payout lifecycle. B2C disbursement needs a separate approved disbursement arrangement.
 
+### Contract risk requiring written clearance
+
+Paystack's published Kenya merchant terms say the merchant must not act as a payment service provider or provide payment aggregation services. ONE MARKET must obtain a written interpretation/approval for its multi-seller marketplace model before selecting Paystack; ordinary merchant onboarding and API availability do not establish that approval. See https://paystack.com/ke/terms.
+
 ## Provider comparison
 
 | Capability | Paystack Kenya | Flutterwave Kenya | Safaricom Daraja |
