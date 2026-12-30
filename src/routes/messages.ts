@@ -141,14 +141,12 @@ router.get("/conversations/:id/events", requireAuth, async (req, res, next) => {
         }
       } catch {
         res.write("event: stream-error\ndata: {}\n\n");
-        clearInterval(poll);
-        clearInterval(heartbeat);
-        releaseStream();
+        stopStream();
         res.end();
         closed = true;
       } finally { checking = false; }
     }, 2000);
-    req.on("close", () => { closed = true; releaseStream(); clearInterval(poll); clearInterval(heartbeat); });
+    req.on("close", stopStream);
   } catch (error) { next(error); }
 });
 
