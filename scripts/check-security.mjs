@@ -90,3 +90,13 @@ assert.match(messageRoutes, /too_many_message_streams/);
 assert.match(messageRoutes, /const stopStream = \(\) =>/);
 assert.match(messageRoutes, /releaseStream\(\)/);
 console.log("Realtime messaging resource checks passed: per-user stream cap and cleanup.");
+
+const notificationSource = readFileSync("src/routes/producer-services.ts", "utf8");
+assert.match(notificationSource, /WHATSAPP_PROVIDER === "meta_cloud"/);
+assert.match(notificationSource, /graph\\.facebook\\.com/);
+assert.match(notificationSource, /WHATSAPP_PHONE_NUMBER_ID/);
+assert.match(notificationSource, /WHATSAPP_TEMPLATE_MAP/);
+assert.match(notificationSource, /whatsapp_approved_template_missing/);
+assert.match(notificationSource, /whatsapp_template_language_required/);
+assert.match(notificationSource, /seller\.notificationsOptIn/);
+console.log("WhatsApp provider checks passed: Meta Cloud API requires configured approved templates and seller opt-in.");
