@@ -120,9 +120,17 @@ router.get("/conversations/:id/events", requireAuth, async (req, res, next) => {
     res.write("retry: 3000\n\nevent: ready\ndata: {}\n\n");
     let closed = false;
     let checking = false;
-    res.on("close", () => { closed = true; releaseStream(); clearInterval(poll); clearInterval(heartbeat); });
-    const heartbeat = setInterval(() => { if (!closed) res.write(": keep-alive\n\n"); }, 20000);
-    const poll = setInterval(async () => {
+    let heartbeat: ReturnType<typeof setInterval> | null = null;
+    let poll: ReturnType<typeof setInterval> | null = null;
+    const stopStream = () => {
+      closed = true;
+      releaseStream();
+      if (poll) clearInterval(poll);
+      if (heartbeat) clearInterval(heartbeat);
+    };
+    res.on("close", stopStream);
+    heartbeat = setInterval(() => { if (!closed) res.write(": keep-alive\\n\\n"); }, 20000);
+    poll = setInterval(async () => {
       if (closed || checking) return;
       checking = true;
       try {
