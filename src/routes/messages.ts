@@ -92,6 +92,13 @@ router.get("/conversations/:id/events", requireAuth, async (req, res, next) => {
       select: { createdAt: true }
     });
     let cursor = latest?.createdAt ?? new Date(0);
+    const recent = await prisma.message.findMany({
+      where: { conversationId: conversation.id },
+      orderBy: { createdAt: "desc" },
+      take: 100,
+      select: { id: true }
+    });
+    const seenIds = new Set(recent.map(message => message.id));
     res.status(200);
     res.setHeader("Content-Type", "text/event-stream; charset=utf-8");
     res.setHeader("Cache-Control", "no-cache, no-store, no-transform");
@@ -107,13 +114,16 @@ router.get("/conversations/:id/events", requireAuth, async (req, res, next) => {
       checking = true;
       try {
         const fresh = await prisma.message.findMany({
-          where: { conversationId: conversation.id, createdAt: { gt: cursor } },
+          where: { conversationId: conversation.id, createdAt: { gte: cursor } },
           orderBy: { createdAt: "asc" },
           take: 100,
           select: { id: true, senderId: true, body: true, createdAt: true }
         });
         for (const message of fresh) {
-          cursor = message.createdAt;
+          if (seenIds.has(message.id)) continue;
+          seenIds.add(message.id);
+          if (message.createdAt > cursor) cursor = message.createdAt;
+          if (seenIds.size > 1000) seenIds.clear();
           res.write("event: message\ndata: " + JSON.stringify(message) + "\n\n");
         }
       } catch {
