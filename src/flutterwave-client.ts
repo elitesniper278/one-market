@@ -27,7 +27,7 @@ export async function initiateFlutterwaveRefund(input: {
   const amount = Number(input.amountMinor) / 100;
   const result = await request<any>(`/transactions/${encodeURIComponent(input.transactionId)}/refund`, {
     method: "POST",
-    body: JSON.stringify({ amount, comments: `ONE MARKET refund ${input.refundId}` })
+    body: JSON.stringify({ amount, comments: `ONE MARKET refund ${input.refundId}`, callbackurl: `${process.env.APP_ORIGIN}/api/payments/webhooks/flutterwave` })
   });
   const id = result?.data?.id;
   if (id === undefined || id === null || !["success", "successful"].includes(String(result?.status).toLowerCase())) {
@@ -39,4 +39,10 @@ export async function listFlutterwaveSettlements(from: string, to: string, page 
   const params = new URLSearchParams({ from, to, page: String(page) });
   const result = await request<any>(`/settlements?${params.toString()}`, { method: "GET" });
   return result;
+}
+
+export async function fetchFlutterwaveRefund(refundId: string): Promise<any> {
+  if (!/^\\d{1,30}$/.test(refundId)) throw new Error("flutterwave_refund_id_invalid");
+  const result = await request<any>(`/refunds/${encodeURIComponent(refundId)}`, { method: "GET" });
+  return result?.data;
 }
