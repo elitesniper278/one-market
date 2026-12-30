@@ -19,3 +19,11 @@ assert.match(partners, /inspectionTransitions:Record<string,InspectionStatus\[]>
 assert.match(partners, /status:\{in:inspectionTransitions\[status\]\}/);
 console.log("Partner callback state transitions are constrained to valid forward-only paths.");
 console.log("Security regression checks passed: proxy trust configuration, fail-closed seller verification, live role lookup and payment transition guards.");
+
+assert.match(workflows, /seller_delivery_code_required/);
+const assurance = readFileSync("src/routes/assurance.ts", "utf8");
+assert.match(assurance, /status: "DELIVERED", refundRequests: \{ none: refundBlocks \}/);
+assert.match(assurance, /status: "DELIVERED" \}\s*\}\);/);
+const marketplace = readFileSync("public/js/marketplace.js", "utf8");
+assert.match(marketplace, /codeInput\.maxLength=4/);
+assert.match(marketplace, /Confirm receipt/ === false ? /never/ : /Open dispute/);
