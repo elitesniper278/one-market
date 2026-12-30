@@ -17,6 +17,8 @@ Keep **Safaricom Daraja as a direct M-Pesa alternative or later specialist integ
 
 | Capability | Flutterwave Kenya | Safaricom Daraja |
 |---|---|---|
+| **Paystack Kenya** | Kenya docs describe M-Pesa STK Push, cards, subaccounts, split payments and bank/mobile-money transfers | N/A |
+|---|---|---|
 | Customer collection | Cards and mobile money (including M-Pesa/Airtel Money) documented for Kenyan merchants | M-Pesa STK Push / Lipa na M-Pesa Online |
 | Marketplace vendor split | Split payments to configured subaccounts documented | No marketplace split/custody feature established in the current STK Push integration |
 | Refunds | Refund API; partial refunds require dashboard enablement; refund states must be reconciled | Reversal/disbursement processes are separate; Safaricom's B2C FAQ says B2C reversals are not supported via API and require manual portal handling |
@@ -78,6 +80,11 @@ With ONE MARKET's target **5%** platform fee, the indicative gross remainder bef
 8. Complete Kenyan legal, tax, consumer-protection, privacy and operational approval; then enable the relevant `CountryGate` flags.
 9. Run separate buyer/seller end-to-end tests in a dedicated test environment and complete a controlled production pilot with low transaction limits and daily reconciliation.
 
+
+## Kenya tax clarification — do not hard-code a 5% deduction
+
+The Income Tax Act 2026 consolidation defines a digital marketplace and includes section 10(4) for owner/operators who make or facilitate payments relating to property or services. Its Fourth Schedule shows a 5% resident withholding rate and a 20% non-resident rate for income deemed to accrue from a digital marketplace; the consolidated document also notes outstanding 2026 amendments. This is not the same as ONE MARKET's 5% platform commission and must not be automatically deducted from every seller sale. Obtain written Kenyan tax advice/KRA clarification on the applicable taxpayer, withholding agent and tax base before configuring accounting or seller payouts.
+
 ## Current configuration
 
 - Keep `PAYMENT_PROVIDER=disabled`.
@@ -87,6 +94,9 @@ With ONE MARKET's target **5%** platform fee, the indicative gross remainder bef
 
 ## Primary references
 
+- [CBK December 2026 authorized PSP directory](https://centralbank.go.ke/licensed_institution/authorized-payment-service-providers/)
+- [Paystack Kenya M-Pesa](https://paystack.com/docs/v2/ke/payments/channels/mpesa)
+- [Paystack Kenya split payments](https://paystack.com/docs/v2/ke/payments/split-payments)
 - [Flutterwave Kenya pricing](https://flutterwave.com/ke/pricing)
 - [Flutterwave Kenya onboarding requirements](https://www.flutterwave.com/ke/support/onboarding/onboarding-requirements-for-using-flutterwave-in-kenya)
 - [Flutterwave split payments](https://developer.flutterwave.com/docs/split-payments)
