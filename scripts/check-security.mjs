@@ -83,3 +83,10 @@ assert.match(messageRoutes, /Cache-Control.*no-cache, no-store/);
 assert.match(messageClient, /new EventSource\('\/api\/messages\/conversations\//);
 assert.match(messageClient, /liveStream\.addEventListener\('message'/);
 console.log("Realtime messaging checks passed: authenticated participant-only event stream and browser subscription.");
+
+assert.match(messageRoutes, /const activeEventStreams = new Map<string, number>\(\)/);
+assert.match(messageRoutes, /activeCount >= 3/);
+assert.match(messageRoutes, /too_many_message_streams/);
+assert.match(messageRoutes, /const stopStream = \(\) =>/);
+assert.match(messageRoutes, /releaseStream\(\)/);
+console.log("Realtime messaging resource checks passed: per-user stream cap and cleanup.");
