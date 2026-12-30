@@ -7,9 +7,9 @@ export async function requireAuth(req: Request, res: Response, next: NextFunctio
     if (!userId) return res.status(401).json({ error: "authentication_required" });
     const user = await prisma.user.findUnique({
       where: { id: userId },
-      select: { role: true, disabledAt: true }
+      select: { role: true, disabledAt: true, authVersion: true }
     });
-    if (!user || user.disabledAt) {
+    if (!user || user.disabledAt || req.session.authVersion !== user.authVersion) {
       await new Promise<void>((resolve) => req.session.destroy(() => resolve()));
       res.clearCookie("om.sid", { path: "/" });
       return res.status(401).json({ error: "account_unavailable" });
