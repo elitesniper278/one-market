@@ -88,7 +88,7 @@ const owner = [requireAuth, requireRole("ADMIN")];
 const partnerHash = (token:string) => createHash("sha256").update(token).digest("hex");
 const partnerTokenMatches = (candidate:string, expected:string) => safeEqual(partnerHash(candidate), expected);
 router.get("/admin/partners", ...owner, async (_req,res,next) => { try {
- const items=await prisma.operationalPartner.findMany({orderBy:{createdAt:"desc"},select:{id:true,name:true,kind:true,status:true,contactName:true,contactEmail:true,contactPhone:true,serviceRegions:true,supportsColdChain:true,createdAt:true}});
+ const items=await prisma.operationalPartner.findMany({orderBy:{createdAt:"desc"},select:{id:true,name:true,kind:true,status:true,contactName:true,contactEmail:true,contactPhone:true,serviceRegions:true,supportsColdChain:true,legalEntityVerifiedAt:true,regulatoryEvidenceVerifiedAt:true,insuranceVerifiedAt:true,slaApprovedAt:true,dataProcessingApprovedAt:true,pilotPassedAt:true,createdAt:true}});
  res.json({items});
 } catch(e){next(e);} });
 router.post("/admin/partners", ...owner, async(req,res,next) => { try {
@@ -98,8 +98,28 @@ router.post("/admin/partners", ...owner, async(req,res,next) => { try {
  await prisma.auditEvent.create({data:{actorId:req.session.userId,action:"operational_partner_created",targetType:"OperationalPartner",targetId:partner.id,metadata:{kind:partner.kind}}});
  res.status(201).json({partner,callbackToken:token,warning:"Copy this token now. It cannot be retrieved later; store it in the partner's secret manager."});
 } catch(e){next(e);} });
+router.patch("/admin/partners/:id/verification", ...owner, async(req,res,next) => { try {
+ const input=z.object({legalEntityVerified:z.boolean(),regulatoryEvidenceVerified:z.boolean(),insuranceVerified:z.boolean(),slaApproved:z.boolean(),dataProcessingApproved:z.boolean(),pilotPassed:z.boolean()}).strict().parse(req.body);
+ const now=new Date();
+ const updated=await prisma.operationalPartner.update({where:{id:String(req.params.id)},data:{
+  legalEntityVerifiedAt:input.legalEntityVerified?now:null,
+  regulatoryEvidenceVerifiedAt:input.regulatoryEvidenceVerified?now:null,
+  insuranceVerifiedAt:input.insuranceVerified?now:null,
+  slaApprovedAt:input.slaApproved?now:null,
+  dataProcessingApprovedAt:input.dataProcessingApproved?now:null,
+  pilotPassedAt:input.pilotPassed?now:null
+ },select:{id:true,legalEntityVerifiedAt:true,regulatoryEvidenceVerifiedAt:true,insuranceVerifiedAt:true,slaApprovedAt:true,dataProcessingApprovedAt:true,pilotPassedAt:true}});
+ await prisma.auditEvent.create({data:{actorId:req.session.userId,action:"operational_partner_due_diligence_recorded",targetType:"OperationalPartner",targetId:updated.id,metadata:input}});
+ res.json(updated);
+} catch(e){next(e);} });
 router.patch("/admin/partners/:id/status", ...owner, async(req,res,next) => { try {
  const input=z.object({status:z.enum(["PENDING","ACTIVE","SUSPENDED"])}).strict().parse(req.body);
+ if(input.status==="ACTIVE"){
+  const partner=await prisma.operationalPartner.findUnique({where:{id:String(req.params.id)},select:{legalEntityVerifiedAt:true,regulatoryEvidenceVerifiedAt:true,insuranceVerifiedAt:true,slaApprovedAt:true,dataProcessingApprovedAt:true,pilotPassedAt:true}});
+  if(!partner)return res.status(404).json({error:"operational_partner_not_found"});
+  const missing=Object.entries(partner).filter(([,value])=>!value).map(([key])=>key);
+  if(missing.length)return res.status(409).json({error:"partner_due_diligence_incomplete",missing});
+ }
  const updated=await prisma.operationalPartner.update({where:{id:String(req.params.id)},data:{status:input.status},select:{id:true,status:true}});
  await prisma.auditEvent.create({data:{actorId:req.session.userId,action:"operational_partner_status_changed",targetType:"OperationalPartner",targetId:updated.id,metadata:{status:updated.status}}});
  res.json(updated);
