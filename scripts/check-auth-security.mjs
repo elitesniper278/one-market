@@ -56,7 +56,7 @@ assert.match(auth, /authVersion/);
 assert.match(auth, /req\.session\.authVersion !== user\.authVersion/);
 assert.match(authRoutes, /router\.post\("\/password\/forgot",recoveryLimiter/);
 assert.match(authRoutes, /router\.post\("\/password\/reset",recoveryLimiter/);
-assert.match(authRoutes, /tokenHash:hashToken\(raw\)/);
+assert.match(authRoutes, /const tokenHash=hashToken\(raw\)/);
 assert.match(authRoutes, /expiresAt/);
 assert.match(authRoutes, /emailVerifiedAt/);
 assert.match(payments, /refund\.completed/);
