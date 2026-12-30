@@ -31,4 +31,14 @@ assert.ok(buyerOrders.buyer.some(x=>x.id===process.env.E2E_ORDER_ID),'buyer acco
 assert.ok(sellerOrders.seller.some(x=>x.id===process.env.E2E_ORDER_ID),'seller account cannot see the shared test order');
 const denied=await fetch(`${base}/api/workflows/seller/orders/${encodeURIComponent(process.env.E2E_ORDER_ID)}/accept`,{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':buyer.csrf,Origin:base,Cookie:buyer.cookie},body:'{}'});
 assert.equal(denied.status,404,'buyer session must not mutate a seller-owned order');
+async function post(path,body,s){const r=await fetch(`${base}${path}`,{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':s.csrf,Origin:base,Cookie:s.cookie},body:JSON.stringify(body)});const data=await r.json().catch(()=>({}));assert.ok(r.ok,`${path} returned ${r.status}: ${JSON.stringify(data)}`);return data;}
+const accepted=await post(`/api/workflows/seller/orders/${process.env.E2E_ORDER_ID}/accept`,{},seller);assert.equal(accepted.status,'ACCEPTED');
+const dispatched=await post(`/api/workflows/seller/orders/${process.env.E2E_ORDER_ID}/dispatch`,{carrier:'ONE MARKET E2E Test Carrier',trackingReference:`E2E-${process.env.E2E_ORDER_ID}`},seller);assert.equal(dispatched.status,'IN_FULFILMENT');
+const delivered=await post(`/api/workflows/seller/orders/${process.env.E2E_ORDER_ID}/mark-delivered`,{proofReference:`E2E-PROOF-${process.env.E2E_ORDER_ID}`},seller);assert.equal(delivered.status,'DELIVERED');
+const codeResponse=await fetch(`${base}/api/assurance/orders/${encodeURIComponent(process.env.E2E_ORDER_ID)}/delivery-code`,{headers:{Cookie:buyer.cookie}});assert.equal(codeResponse.status,200,'buyer must be able to retrieve receipt code after seller marks delivered');const code=(await codeResponse.json()).code;assert.match(code,/^\\d{4}$/);
+const completed=await post(`/api/assurance/orders/${process.env.E2E_ORDER_ID}/redeem-code`,{code},seller);assert.equal(completed.status,'COMPLETED');
+const [buyerFinal,sellerFinal]=await Promise.all([get('/api/workflows/me/orders',buyer),get('/api/workflows/me/orders',seller)]);
+assert.equal(buyerFinal.buyer.find(x=>x.id===process.env.E2E_ORDER_ID)?.status,'COMPLETED');
+assert.equal(sellerFinal.seller.find(x=>x.id===process.env.E2E_ORDER_ID)?.status,'COMPLETED');
+console.log('Full no-payment staging journey passed: seller accepts, dispatches and marks delivered; buyer retrieves receipt code; seller redeems it; both accounts see completion.');
 console.log('Separate-account journey smoke passed: distinct buyer/seller sessions, principal-scoped order lists, and blocked buyer access to seller actions.');
