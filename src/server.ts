@@ -140,9 +140,9 @@ app.get("/api/config",(_req,res)=>res.json({
 }));
 
 if(process.env.ONE_MARKET_STAGING==="true"){
-  app.get("/api/e2e/run/:token",async(req,res,next)=>{
+  app.get("/api/e2e/run",async(req,res,next)=>{
     try{
-      const expected=process.env.E2E_RUN_SECRET||"";const supplied=String(req.params.token||"");
+      const expected=process.env.E2E_RUN_SECRET||"";const supplied=String(req.query.token||"");
       const a=Buffer.from(expected),b=Buffer.from(supplied);
       if(!expected||a.length!==b.length||!timingSafeEqual(a,b))return res.status(404).end();
       const prior=await prisma.auditEvent.findFirst({where:{targetType:"System",targetId:"staging-e2e",action:{in:["e2e_journey_run_started","e2e_journey_run_completed"]}}});
