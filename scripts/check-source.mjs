@@ -23,5 +23,10 @@ for (const file of fs.readdirSync(htmlDir).filter(x => x.endsWith('.html'))) {
 }
 const paymentSource = fs.readFileSync(path.join(root, 'src', 'routes', 'payments.ts'), 'utf8');
 if (/Number\(attempt\.expectedAmountMinor\)/.test(paymentSource)) failures.push('payments.ts: unsafe BigInt-to-Number amount conversion remains');
+const journeyScript = path.join(root, 'scripts', 'smoke-journeys.mjs');
+if (fs.existsSync(journeyScript)) {
+  const result = spawnSync(process.execPath, ['--check', journeyScript], { encoding: 'utf8' });
+  if (result.status !== 0) failures.push(`smoke-journeys.mjs: ${result.stderr || result.stdout}`);
+}
 if (failures.length) { console.error(failures.join('\n')); process.exit(1); }
 console.log('Source checks passed: browser JavaScript syntax, duplicate HTML IDs, local script references and payment precision guard.');
