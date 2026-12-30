@@ -54,7 +54,7 @@ Do not treat a global provider's presence in Kenya, a website, or an API key as 
 
 ### Additional Paystack contract gate
 
-Paystack's published Kenya merchant terms state that the merchant must not act as a payment service provider or provide payment aggregation services. Because ONE MARKET is a multi-seller marketplace, this clause needs a written interpretation from Paystack's Kenya team before relying on Paystack for the marketplace flow. Obtain written confirmation that the proposed seller onboarding, checkout, split settlement and platform fee model is permitted under the exact merchant agreement. Do not infer marketplace approval from the fact that M-Pesa and cards are technically available.
+Paystack's current Kenya Merchant Services Agreement states in its card-payments section that card-scheme rules restrict Paystack from onboarding another payment service provider as a merchant and require the merchant not to act as a payment service provider or provide payment aggregation services. Because ONE MARKET is a multi-seller marketplace, obtain written clarification from Paystack on whether the proposed seller onboarding, checkout, platform commission and split-settlement design falls within that restriction for card transactions, and whether Paystack has an approved marketplace/subaccount arrangement. This clause should not be overstated as a blanket ban on every possible marketplace use or every payment rail. Obtain written confirmation that the proposed seller onboarding, checkout, split settlement and platform fee model is permitted under the exact merchant agreement. Do not infer marketplace approval from the fact that M-Pesa and cards are technically available.
 
 Official terms: https://paystack.com/ke/terms
 
