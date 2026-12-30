@@ -28,5 +28,12 @@ if (fs.existsSync(journeyScript)) {
   const result = spawnSync(process.execPath, ['--check', journeyScript], { encoding: 'utf8' });
   if (result.status !== 0) failures.push(`smoke-journeys.mjs: ${result.stderr || result.stdout}`);
 }
+for (const name of ['smoke-journeys.mjs','seed-e2e.mjs']) {
+  const script = path.join(root, 'scripts', name);
+  if (fs.existsSync(script)) {
+    const result = spawnSync(process.execPath, ['--check', script], { encoding: 'utf8' });
+    if (result.status !== 0) failures.push(`${name}: ${result.stderr || result.stdout}`);
+  }
+}
 if (failures.length) { console.error(failures.join('\n')); process.exit(1); }
 console.log('Source checks passed: browser JavaScript syntax, duplicate HTML IDs, local script references and payment precision guard.');
