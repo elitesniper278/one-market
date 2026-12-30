@@ -19,7 +19,7 @@ const buyer=await session(process.env.E2E_BUYER_EMAIL,process.env.E2E_BUYER_PASS
 const seller=await session(process.env.E2E_SELLER_EMAIL,process.env.E2E_SELLER_PASSWORD);
 const [buyerMe,sellerMe,buyerOrders,sellerOrders]=await Promise.all([get('/api/auth/me',buyer),get('/api/auth/me',seller),get('/api/workflows/me/orders',buyer),get('/api/workflows/me/orders',seller)]);
 assert.notEqual(buyerMe.id,sellerMe.id,'buyer and seller must be separate accounts');
-assert.equal(sellerMe.role,'SELLER','seller test account must have SELLER role');
+const sellerInquiries=await get('/api/marketplace/seller/inquiries',seller);assert.ok(Array.isArray(sellerInquiries.items),'seller account must have an onboarded seller profile');
 assert.ok(Array.isArray(buyerOrders.buyer)&&Array.isArray(buyerOrders.seller));
 assert.ok(Array.isArray(sellerOrders.buyer)&&Array.isArray(sellerOrders.seller));
 assert.ok(buyerOrders.buyer.every(x=>x.buyerId===buyerMe.id),'buyer view leaked another buyer order');
