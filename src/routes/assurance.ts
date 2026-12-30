@@ -15,6 +15,7 @@ const guesses = rateLimit({ windowMs: 60 * 60 * 1000, limit: 5, keyGenerator: re
 router.get("/orders/:id/delivery-code", requireAuth, async (req, res, next) => { try {
   const order = await prisma.order.findFirst({ where: { id: String(req.params.id), buyerId: req.session.userId!, status: "DELIVERED" } });
   if (!order) return res.status(404).json({ error: "no_order_awaiting_delivery" });
+  res.setHeader("Cache-Control", "no-store, private");
   res.json({ code: codeFor(order.id) });
 } catch (e) { next(e); } });
 
