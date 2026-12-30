@@ -37,6 +37,22 @@ router.post("/login", async(req,res,next)=>{try{
  await new Promise<void>((resolve,reject)=>req.session.regenerate(err=>err?reject(err):resolve()));
  req.session.userId=user.id; req.session.role=user.role; res.json({id:user.id,role:user.role});
 }catch(e){next(e);}});
+router.post("/password/change",requireAuth,async(req,res,next)=>{try{
+ const input=z.object({currentPassword:z.string().min(1).max(128),newPassword:z.string().min(12).max(128)}).strict().parse(req.body);
+ if(input.currentPassword===input.newPassword)return res.status(400).json({error:"new_password_must_be_different"});
+ const user=await prisma.user.findUnique({where:{id:req.session.userId!},select:{id:true,passwordHash:true,disabledAt:true}});
+ if(!user||user.disabledAt)return res.status(401).json({error:"account_unavailable"});
+ const valid=await argon2.verify(user.passwordHash,input.currentPassword).catch(()=>false);
+ if(!valid)return res.status(403).json({error:"current_password_invalid"});
+ const passwordHash=await argon2.hash(input.newPassword,{type:argon2.argon2id,memoryCost:19456,timeCost:2,parallelism:1});
+ await prisma.$transaction(async db=>{await db.user.update({where:{id:user.id},data:{passwordHash}});await db.auditEvent.create({data:{actorId:user.id,action:"account_password_changed",targetType:"User",targetId:user.id}});});
+ const userId=req.session.userId!;
+ await new Promise<void>((resolve,reject)=>req.session.regenerate(err=>err?reject(err):resolve()));
+ req.session.userId=userId;
+ await new Promise<void>((resolve,reject)=>req.session.save(err=>err?reject(err):resolve()));
+ res.setHeader("Cache-Control","no-store");
+ res.json({changed:true,message:"Password changed and this session renewed. A verified recovery channel is not yet configured, so lost-password reset remains unavailable."});
+}catch(e){next(e);}});
 router.post("/logout",(req,res)=>req.session.destroy(()=>{res.clearCookie("om.sid");res.status(204).end();}));
 router.get("/me",requireAuth,(req,res)=>res.setHeader("Cache-Control","no-store").json({id:req.session.userId,role:req.session.role}));
 export default router;
