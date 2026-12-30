@@ -57,4 +57,4 @@ assert.match(workflows, /res\.json\(jsonSafe\(\{sellers,listings,disputes,refund
 assert.match(workflows, /PROCESSING"\]\}\},include:\{order:\{select:/);
 const assuranceSource = readFileSync("src/routes/assurance.ts", "utf8");
 assert.match(assuranceSource, /router\.post\("\/admin\/money\/:kind\/:id\/done", \.\.\.owner/);
-assert.match(adminJs, /Record provider refund/);
+assert.match(adminJs, /Submit Flutterwave refund/);
