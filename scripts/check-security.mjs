@@ -32,3 +32,6 @@ assert.match(marketplace, /kind==='Sales'&&order.status==='DELIVERED'.*codeInput
 assert.match(assurance, /delivery_auto_completed_after_72h/);
 assert.match(assurance, /deliveryEvidenceAt: \{ lt: deliveryCutoff \}, dispute: null, refundRequests: \{ none: refundBlocks \}/);
 assert.match(assurance, /sellerPayoutTriggered: false/);
+
+assert.match(assurance, /status: \{ in: \["PAID", "ACCEPTED"\] \}, updatedAt: \{ lt: cutoff \}/);
+assert.match(assurance, /where: \{ id: order.id, status: order.status \}, data: \{ status: "CANCELLED" \}/);
