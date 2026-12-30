@@ -64,3 +64,8 @@ assert.match(flutterwaveClient, /callbackurl/);
 assert.match(flutterwaveClient, /\/refunds\//);
 assert.match(workflows, /provider-reconcile/);
 assert.match(adminJs, /Check provider status/);
+
+assert.match(payments, /isV3RefundWebhook/);
+assert.match(payments, /AmountRefunded/);
+assert.match(flutterwaveClient, /amountMinor % 100n/);
+assert.match(flutterwaveClient, /callbackurl/);
