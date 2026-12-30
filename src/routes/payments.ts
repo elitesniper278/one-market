@@ -211,6 +211,35 @@ router.post("/webhooks/flutterwave", async (req, res) => {
   const secret = process.env.FLW_SECRET_HASH; const signature = req.get("verif-hash") || "";
   if (!secret || !safeEqual(signature, secret)) return res.status(401).end();
   const data = req.body?.data;
+  if (req.body?.event === "refund.completed" && data?.id !== undefined) {
+    try {
+      const refund = await prisma.refundRequest.findFirst({ where: { providerRefundId: String(data.id), status: "PROCESSING" } });
+      if (!refund) return res.status(200).end();
+      const providerStatus = String(data.status || "unknown").toLowerCase();
+      const amountValue = data.amount_refunded ?? data.AmountRefunded;
+      const actualMinor = amountToMinor(amountValue);
+      const finalSuccess = ["completed-bank-transfer","completed-momo","completed-mpgs","completed-offline","completed-preauth","succeeded"].includes(providerStatus);
+      const finalFailure = ["failed","cancelled"].includes(providerStatus);
+      if ((finalSuccess || finalFailure) && actualMinor !== null && actualMinor !== refund.amountMinor) {
+        await prisma.auditEvent.create({data:{action:"flutterwave_refund_amount_mismatch",targetType:"RefundRequest",targetId:refund.id,metadata:{providerRefundStatus:providerStatus}}});
+        return res.status(200).end();
+      }
+      await prisma.$transaction(async db => {
+        const changed = await db.refundRequest.updateMany({where:{id:refund.id,status:"PROCESSING",providerRefundId:String(data.id)},data:{providerRefundStatus:providerStatus,status:finalSuccess?"SUCCEEDED":finalFailure?"FAILED":"PROCESSING"}});
+        if (!changed.count) return;
+        await db.auditEvent.create({data:{action:finalSuccess?"flutterwave_refund_confirmed":finalFailure?"flutterwave_refund_failed":"flutterwave_refund_status_updated",targetType:"RefundRequest",targetId:refund.id,metadata:{providerRefundStatus:providerStatus}}});
+        if (finalSuccess) {
+          const order=await db.order.findUnique({where:{id:refund.orderId},select:{subtotalMinor:true}});
+          const totals=await db.refundRequest.aggregate({where:{orderId:refund.orderId,status:"SUCCEEDED"},_sum:{amountMinor:true}});
+          if(order&&(totals._sum.amountMinor??0n)>=order.subtotalMinor) await db.order.updateMany({where:{id:refund.orderId,status:{not:"REFUNDED"}},data:{status:"REFUNDED"}});
+        }
+      });
+      return res.status(200).end();
+    } catch {
+      console.error("flutterwave_refund_webhook_failed");
+      return res.status(503).json({error:"refund_webhook_processing_failed"});
+    }
+  }
   if (req.body?.event !== "charge.completed" || !data?.id || !data?.tx_ref) return res.status(200).end();
   try { await verifyAndApply(String(data.id), String(data.tx_ref)); return res.status(200).end(); }
   catch (e) { console.error("flutterwave_webhook_processing_failed", { message: "verification_or_database_error" }); return res.status(503).json({error:"webhook_processing_failed"}); }
