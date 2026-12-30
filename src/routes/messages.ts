@@ -77,6 +77,57 @@ router.get("/conversations/:id/messages", requireAuth, async (req, res, next) =>
   } catch (error) { next(error); }
 });
 
+// Same-origin Server-Sent Events provide near-real-time delivery without a third-party realtime service.
+router.get("/conversations/:id/events", requireAuth, async (req, res, next) => {
+  try {
+    const userId = req.session.userId!;
+    const conversation = await prisma.conversation.findFirst({
+      where: { id: String(req.params.id), ...participantWhere(userId) },
+      select: { id: true }
+    });
+    if (!conversation) return res.status(404).json({ error: "conversation_not_found" });
+    const latest = await prisma.message.findFirst({
+      where: { conversationId: conversation.id },
+      orderBy: { createdAt: "desc" },
+      select: { createdAt: true }
+    });
+    let cursor = latest?.createdAt ?? new Date(0);
+    res.status(200);
+    res.setHeader("Content-Type", "text/event-stream; charset=utf-8");
+    res.setHeader("Cache-Control", "no-cache, no-store, no-transform");
+    res.setHeader("Connection", "keep-alive");
+    res.setHeader("X-Accel-Buffering", "no");
+    res.flushHeaders();
+    res.write("retry: 3000\\n\nevent: ready\\ndata: {}\\n\n");
+    let closed = false;
+    let checking = false;
+    const heartbeat = setInterval(() => { if (!closed) res.write(": keep-alive\\n\\n"); }, 20000);
+    const poll = setInterval(async () => {
+      if (closed || checking) return;
+      checking = true;
+      try {
+        const fresh = await prisma.message.findMany({
+          where: { conversationId: conversation.id, createdAt: { gt: cursor } },
+          orderBy: { createdAt: "asc" },
+          take: 100,
+          select: { id: true, senderId: true, body: true, createdAt: true }
+        });
+        for (const message of fresh) {
+          cursor = message.createdAt;
+          res.write("event: message\\ndata: " + JSON.stringify(message) + "\\n\\n");
+        }
+      } catch {
+        res.write("event: stream-error\\ndata: {}\\n\\n");
+        clearInterval(poll);
+        clearInterval(heartbeat);
+        res.end();
+        closed = true;
+      } finally { checking = false; }
+    }, 2000);
+    req.on("close", () => { closed = true; clearInterval(poll); clearInterval(heartbeat); });
+  } catch (error) { next(error); }
+});
+
 router.post("/conversations/:id/messages", requireAuth, async (req, res, next) => {
   try {
     const input = messageInput.parse(req.body);
