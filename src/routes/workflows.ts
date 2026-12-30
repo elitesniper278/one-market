@@ -221,7 +221,8 @@ router.post("/admin/refunds/:id/provider-submit",admin,isOwner,async(req,res,nex
 router.post("/admin/refunds/:id/provider-reference",admin,isOwner,async(req,res,next)=>{try{
  const input=z.object({providerRefundId:z.string().regex(/^\\d{1,10}$/)}).strict().parse(req.body);
  const id=Number(input.providerRefundId);if(!Number.isSafeInteger(id)||id<1||id>2147483647)return res.status(400).json({error:"provider_refund_id_invalid"});
- const changed=await prisma.refundRequest.updateMany({where:{id:String(req.params.id),status:"PROCESSING",providerRefundId:null},data:{providerRefundId:String(id),providerRefundStatus:"manual-reference-recorded"}});
+ const refund=await prisma.refundRequest.findUnique({where:{id:String(req.params.id)},include:{order:{select:{provider:true}}}});if(!refund)return res.status(404).json({error:"refund_not_found"});if(refund.order.provider!=="flutterwave")return res.status(409).json({error:"refund_provider_not_supported"});
+ const changed=await prisma.refundRequest.updateMany({where:{id:refund.id,status:"PROCESSING",OR:[{providerRefundId:null},{providerRefundStatus:"manual-reference-recorded"}]},data:{providerRefundId:String(id),providerRefundStatus:"manual-reference-recorded"}});
  if(!changed.count)return res.status(409).json({error:"refund_reference_cannot_be_changed"});
  await prisma.auditEvent.create({data:{actorId:req.session.userId,action:"flutterwave_refund_reference_recorded",targetType:"RefundRequest",targetId:String(req.params.id),metadata:{providerRefundId:String(id)}}});
  res.setHeader("Cache-Control","no-store, private");res.json({recorded:true,providerRefundId:String(id)});
