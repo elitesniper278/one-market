@@ -4,6 +4,7 @@ import { prisma } from "../db";
 import { requireAuth } from "../security/auth";
 
 const router = Router();
+const activeEventStreams = new Map<string, number>();
 const messageInput = z.object({ body: z.string().trim().min(1).max(4000) }).strict();
 const participantWhere = (userId: string) => ({ OR: [{ buyerId: userId }, { seller: { userId } }] });
 
@@ -98,6 +99,17 @@ router.get("/conversations/:id/events", requireAuth, async (req, res, next) => {
       take: 100,
       select: { id: true }
     });
+    const activeCount = activeEventStreams.get(userId) || 0;
+    if (activeCount >= 3) return res.status(429).json({ error: "too_many_message_streams" });
+    activeEventStreams.set(userId, activeCount + 1);
+    let released = false;
+    const releaseStream = () => {
+      if (released) return;
+      released = true;
+      const remaining = Math.max(0, (activeEventStreams.get(userId) || 1) - 1);
+      if (remaining) activeEventStreams.set(userId, remaining);
+      else activeEventStreams.delete(userId);
+    };
     const seenIds = new Set(recent.map(message => message.id));
     res.status(200);
     res.setHeader("Content-Type", "text/event-stream; charset=utf-8");
@@ -108,6 +120,7 @@ router.get("/conversations/:id/events", requireAuth, async (req, res, next) => {
     res.write("retry: 3000\n\nevent: ready\ndata: {}\n\n");
     let closed = false;
     let checking = false;
+    res.on("close", () => { closed = true; releaseStream(); clearInterval(poll); clearInterval(heartbeat); });
     const heartbeat = setInterval(() => { if (!closed) res.write(": keep-alive\n\n"); }, 20000);
     const poll = setInterval(async () => {
       if (closed || checking) return;
@@ -130,11 +143,12 @@ router.get("/conversations/:id/events", requireAuth, async (req, res, next) => {
         res.write("event: stream-error\ndata: {}\n\n");
         clearInterval(poll);
         clearInterval(heartbeat);
+        releaseStream();
         res.end();
         closed = true;
       } finally { checking = false; }
     }, 2000);
-    req.on("close", () => { closed = true; clearInterval(poll); clearInterval(heartbeat); });
+    req.on("close", () => { closed = true; releaseStream(); clearInterval(poll); clearInterval(heartbeat); });
   } catch (error) { next(error); }
 });
 
