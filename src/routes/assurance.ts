@@ -13,14 +13,14 @@ const codeFor = (id: string) => String(createHmac("sha256", process.env.SESSION_
 const guesses = rateLimit({ windowMs: 60 * 60 * 1000, limit: 5, keyGenerator: req => `code:${req.session.userId}:${req.params.id}` });
 
 router.get("/orders/:id/delivery-code", requireAuth, async (req, res, next) => { try {
-  const order = await prisma.order.findFirst({ where: { id: String(req.params.id), buyerId: req.session.userId!, status: { in: ["IN_FULFILMENT", "DELIVERED"] } } });
+  const order = await prisma.order.findFirst({ where: { id: String(req.params.id), buyerId: req.session.userId!, status: "DELIVERED" } });
   if (!order) return res.status(404).json({ error: "no_order_awaiting_delivery" });
   res.json({ code: codeFor(order.id) });
 } catch (e) { next(e); } });
 
 router.post("/orders/:id/redeem-code", requireAuth, guesses, async (req, res, next) => { try {
   const { code } = z.object({ code: z.string().regex(/^\d{4}$/) }).strict().parse(req.body);
-  const order = await prisma.order.findFirst({ where: { id: String(req.params.id), seller: { userId: req.session.userId! }, status: { in: ["IN_FULFILMENT", "DELIVERED"] }, refundRequests: { none: refundBlocks } } });
+  const order = await prisma.order.findFirst({ where: { id: String(req.params.id), seller: { userId: req.session.userId! }, status: "DELIVERED", refundRequests: { none: refundBlocks } } });
   if (!order || code !== codeFor(order.id)) return res.status(409).json({ error: "code_or_order_not_accepted" });
   const now = new Date();
   const changed = await prisma.order.updateMany({ where: { id: order.id, status: order.status, refundRequests: { none: refundBlocks } }, data: { status: "COMPLETED", buyerConfirmedAt: now, deliveryEvidenceAt: order.deliveryEvidenceAt ?? now } });
