@@ -100,3 +100,6 @@ assert.match(notificationSource, /whatsapp_approved_template_missing/);
 assert.match(notificationSource, /whatsapp_template_language_required/);
 assert.match(notificationSource, /seller\.notificationsOptIn/);
 console.log("WhatsApp provider checks passed: Meta Cloud API requires configured approved templates and seller opt-in.");
+
+assert.doesNotMatch(messageClient, /liveStream\.onerror/);
+console.log("Realtime messaging reconnect check passed: native EventSource retry remains enabled.");
