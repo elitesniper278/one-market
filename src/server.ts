@@ -78,7 +78,7 @@ function redisRateLimit(limit: number, windowMs: number, skip?: (req: express.Re
     try {
       const identity = createHash("sha256").update(`${req.ip || req.socket.remoteAddress || "unknown"}|${req.baseUrl}|${req.path}`).digest("hex");
       const key = `om:ratelimit:${identity}:${Math.floor(Date.now()/windowMs)}`;
-      const count = Number(await redis.eval("local n=redis.call('INCR',KEYS[1]); if n==1 then redis.call('PEXPIRE',KEYS[1],ARGV[1]); end; return n", 1, key, String(windowMs)));
+      const count = await incrementRateCounter(key,windowMs);
       res.setHeader("RateLimit-Limit", String(limit));
       res.setHeader("RateLimit-Remaining", String(Math.max(0, limit-count)));
       if (count > limit) return res.status(429).json({error:"rate_limit_exceeded",retryAfterSeconds:Math.ceil(windowMs/1000)});
@@ -98,10 +98,7 @@ app.use("/api/auth/login", async (req, res, next) => {
     const ipKey = createHash("sha256").update(req.ip || req.socket.remoteAddress || "unknown").digest("hex");
     const windowMs = 15 * 60 * 1000;
     const bucket = Math.floor(Date.now() / windowMs);
-    const increment = async (key: string, ttl: number) => Number(await redis.eval(
-      "local n=redis.call('INCR',KEYS[1]); if n==1 then redis.call('PEXPIRE',KEYS[1],ARGV[1]); end; return n",
-      1, key, String(ttl)
-    ));
+    const increment = async (key: string, ttl: number) => incrementRateCounter(key,ttl);
     const [accountCount, ipCount] = await Promise.all([
       increment(`om:login:account:${accountKey}:${bucket}`, windowMs),
       increment(`om:login:ip:${ipKey}:${bucket}`, windowMs)
