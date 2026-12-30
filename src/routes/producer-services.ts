@@ -37,7 +37,7 @@ async function sendProviderNotification(channel: string, to: string, message: st
    const token=process.env.WHATSAPP_API_TOKEN||"";
    const phoneNumberId=process.env.WHATSAPP_PHONE_NUMBER_ID||"";
    const version=process.env.WHATSAPP_GRAPH_API_VERSION||"";
-   if(!token||!/^\\d+$/.test(phoneNumberId)||!/^v\\d+\\.\\d+$/.test(version)) throw new Error("whatsapp_meta_cloud_not_configured");
+   if(!token||!/^\d+$/.test(phoneNumberId)||!/^v\d+\.\d+$/.test(version)) throw new Error("whatsapp_meta_cloud_not_configured");
    let templateMap:any={};
    try{templateMap=JSON.parse(process.env.WHATSAPP_TEMPLATE_MAP||"{}")}catch{throw new Error("whatsapp_template_map_invalid")};
    const approvedTemplate=String(templateMap[template]||"");
