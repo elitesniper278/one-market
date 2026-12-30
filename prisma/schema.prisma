@@ -85,6 +85,7 @@ model User {
   role AccountRole @default(CUSTOMER)
   displayName String
   emailVerifiedAt DateTime?
+  authVersion Int @default(0)
   disabledAt DateTime?
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -97,6 +98,7 @@ model User {
   buyerConversations Conversation[] @relation("ConversationBuyer")
   sentMessages Message[]
   auditEvents AuditEvent[] @relation("ActorEvents")
+  authTokens AuthToken[]
 }
 model SellerProfile {
   id String @id @default(cuid())
@@ -680,4 +682,18 @@ model OperationalPartner {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
   @@index([kind, status])
+}
+
+
+model AuthToken {
+  id String @id @default(cuid())
+  userId String
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  purpose String
+  tokenHash String @unique
+  expiresAt DateTime
+  consumedAt DateTime?
+  createdAt DateTime @default(now())
+  @@index([userId, purpose, createdAt])
+  @@index([purpose, expiresAt])
 }
